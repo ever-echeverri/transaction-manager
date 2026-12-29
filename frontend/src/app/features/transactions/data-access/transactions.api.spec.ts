@@ -1,6 +1,7 @@
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { environment } from '../../../../environments/environment';
 import { CreateTransactionRequest, Transaction } from './transaction.model';
 import { TransactionsApi } from './transactions.api';
 
@@ -59,7 +60,7 @@ describe('TransactionsApi', () => {
 
     const req = httpMock.expectOne(
       (request) =>
-        request.url === '/api/transactions' &&
+        request.url === `${environment.apiUrl}/transactions` &&
         request.params.get('page') === '2' &&
         request.params.get('pageSize') === '25' &&
         request.params.get('searchTerm') === 'cuenta' &&
@@ -78,7 +79,7 @@ describe('TransactionsApi', () => {
 
     const req = httpMock.expectOne(
       (request) =>
-        request.url === '/api/transactions' &&
+        request.url === `${environment.apiUrl}/transactions` &&
         request.params.get('searchTerm') === '' &&
         request.params.get('status') === '' &&
         request.params.get('sortBy') === 'createdAtUtc' &&
@@ -93,7 +94,7 @@ describe('TransactionsApi', () => {
     let received: Transaction | undefined;
     api.getById('abc/123').subscribe((result) => (received = result));
 
-    const req = httpMock.expectOne('/api/transactions/abc%2F123');
+    const req = httpMock.expectOne(`${environment.apiUrl}/transactions/abc%2F123`);
     expect(req.request.method).toBe('GET');
     req.flush(transaction);
 
@@ -112,7 +113,7 @@ describe('TransactionsApi', () => {
     let received: Transaction | undefined;
     api.create(request).subscribe((result) => (received = result));
 
-    const req = httpMock.expectOne('/api/transactions');
+    const req = httpMock.expectOne(`${environment.apiUrl}/transactions`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(request);
     req.flush(created, { status: 201, statusText: 'Created' });
@@ -125,7 +126,7 @@ describe('TransactionsApi', () => {
     let received: unknown;
     api.summary().subscribe((result) => (received = result));
 
-    const req = httpMock.expectOne('/api/transactions/summary');
+    const req = httpMock.expectOne(`${environment.apiUrl}/transactions/summary`);
     expect(req.request.method).toBe('GET');
     req.flush(summary);
 

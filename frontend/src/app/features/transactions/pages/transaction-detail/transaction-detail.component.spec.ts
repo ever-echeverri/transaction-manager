@@ -122,7 +122,7 @@ describe('TransactionDetailComponent', () => {
 
     expect(component.notFound).toBe(false);
     expect(component.errorMessage).toBe(
-      'The service is unavailable right now. Please try again later.'
+      'The API service is not available. Make sure it is running and try again.'
     );
     expect(fixture.nativeElement.textContent).toContain('Could not load transaction');
   });

@@ -69,9 +69,9 @@ cd AntiFraudService/src/AntiFraud.Worker && dotnet run
 ## Frontend — específico de TransactionManager
 
 - Angular 22 standalone, Angular Material, SCSS, feature-first: `frontend/src/app/core`, `shared` y `features/transactions` con `data-access/`; rutas con carga diferida (`loadComponent`). Sin NgModules nuevos.
-- Textos directos en español claro (sin Transloco ni multi-idioma); no exponer infraestructura (Kafka, brokers, PostgreSQL, rutas internas, logs) en la interfaz.
-- Local: `http://localhost:4200` con `proxy.conf.json` (`/api` → `http://localhost:5268`); `environment.ts` con `apiUrl: '/api'`.
-- Fechas: ISO UTC en la API y `DatePipe` con locale `es-CO` en pantalla; montos con `currency:'COP'`; no hardcodear offsets ni hacer aritmética de fechas con `toISOString().slice`.
+- Textos directos en inglés (sin Transloco ni multi-idioma); no exponer infraestructura (Kafka, brokers, PostgreSQL, rutas internas, logs) en la interfaz.
+- Local: `http://localhost:4200`; `environment.ts` con `apiUrl: 'http://localhost:5268/api'` (llamada directa, CORS habilitado en la API); `environment.prod.ts` con `apiUrl: '/api'`.
+- Fechas: ISO UTC en la API y `DatePipe` con locale `en-US` en pantalla; montos con `currency:'COP'`; no hardcodear offsets ni hacer aritmética de fechas con `toISOString().slice`.
 - Listados: búsqueda con debounce de 300 ms (sin botón "Filtrar"; Enter/lupa fuerza la búsqueda), filtro por estado, orden por cabecera con `mat-sort-header`, paginación de servidor con `DEFAULT_PAGE_SIZE`/opciones; zebra/hover; al filtrar u ordenar vuelve a página 1; estados de carga, vacío y error. Refresco automático mientras haya transacciones pendientes, con limpieza con `takeUntilDestroyed()`.
 - Angular 22 corre zoneless por defecto: tras callbacks asíncronos (HTTP, timers, polling) actualiza la vista con señales o `ChangeDetectorRef.markForCheck()`; no dependas de Zone.js.
 - Pruebas: lógica no trivial lleva `*.spec.ts` junto al archivo; `npm test` y `npm run build` deben pasar.

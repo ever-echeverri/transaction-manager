@@ -14,7 +14,7 @@
 ## 2. Estado actual
 
 - Backend .NET 11 con dos servicios autónomos en la raíz: `TransactionService/` (`src/` con Api, Application, Domain, Infrastructure; `test/` con Domain.Test, Application.Test, Api.Test, Infrastructure.Test y Test.Data; base `transaction_service`; 46 pruebas) y `AntiFraudService/` (`src/AntiFraud.Worker` con la validación antifraude; `test/AntiFraud.Worker.Test`; base `antifraud_service`; 33 pruebas). EF Core/PostgreSQL 16, Kafka, migración `InitialPostgres` propia en cada servicio (y `AddTransferTypeToFraudAssessments` en AntiFraudService).
-- Frontend Angular 22 en `frontend/` con pantallas de listado, alta y detalle de transacciones, sobre Angular Material (46 pruebas).
+- Frontend Angular 22 en `frontend/` con pantallas de listado, alta y detalle de transacciones, sobre Angular Material (47 pruebas), todo en inglés.
 - Infraestructura local en `docker-compose.yml` (PostgreSQL 16 en 5435 con dos bases vía `infra/postgres/init.sql`, Kafka 9092, Zookeeper 2181).
 - Documentación en `README.md`, `docs/negocio/` y `docs/tecnica/`.
 
@@ -75,4 +75,4 @@
 - H7: se retiró el tipo `Payment` y quedaron `Internal` y `External`.
 - Límites por tipo: `Internal` 2000 por transacción / 20000 diarios; `External` 1000 por transacción / 10000 diarios. Acumulado diario UTC por cuenta origen + tipo.
 - `FraudAssessment` guarda `TransferType`; migración `AddTransferTypeToFraudAssessments` en `antifraud_service`; `AntiFraudRuleService`, handler, repositorio, UI y docs actualizados con pruebas por tipo.
-- Suites en verde: TransactionService 46/46, AntiFraud.Worker 33/33, frontend 46/46.
+- Suites en verde: TransactionService 46/46, AntiFraud.Worker 33/33, frontend 47/47. Todo el frontend y mensajes de error en inglés; estándar de API no disponible agregado.

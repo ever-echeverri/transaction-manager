@@ -71,6 +71,8 @@ cd /d/Repositories/TransactionManager/frontend
 npm install && npm start
 ```
 
+The Angular dev server calls the API directly at `http://localhost:5268/api` (CORS is already allowed for `http://localhost:4200`). In production `apiUrl` is `/api`. If the API is not running, the UI shows: "The API service is not available. Make sure it is running and try again."
+
 | Access | URL / connection |
 |---|---|
 | Frontend | http://localhost:4200 |
@@ -135,7 +137,7 @@ $body = @{
 |---|---|
 | TransactionService Domain + Application + Api + Infrastructure | 46 (10 + 15 + 11 + 10) |
 | AntiFraud.Worker Domain + Application + Persistence + Kafka | 33 (14 + 11 + 4 + 4) |
-| Frontend (Vitest + jsdom) | 46 |
+| Frontend (Vitest + jsdom) | 47 |
 
 All backend tests follow Arrange / Act / Asserts Mocks / Asserts callback with NSubstitute for mocks.
 

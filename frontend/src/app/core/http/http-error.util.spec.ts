@@ -1,15 +1,37 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { isNotFoundHttpError, mapHttpError, transactionNotFoundMessage } from './http-error.util';
+import {
+  isApiUnavailableHttpError,
+  isNotFoundHttpError,
+  mapHttpError,
+  transactionNotFoundMessage
+} from './http-error.util';
 
 function problem(status: number, body: unknown): HttpErrorResponse {
   return new HttpErrorResponse({ status, error: body, statusText: 'error' });
 }
 
 describe('mapHttpError', () => {
-  it('maps connection errors to a clear message', () => {
-    const message = mapHttpError(new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' }));
-    expect(message).toBe(
-      'Could not connect to the service. Check that the application is available and try again.'
+  it('maps connection errors to API unavailable message', () => {
+    const error = new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' });
+    expect(isApiUnavailableHttpError(error)).toBe(true);
+    expect(mapHttpError(error)).toBe(
+      'The API service is not available. Make sure it is running and try again.'
+    );
+  });
+
+  it('maps gateway and proxy ECONNREFUSED errors to API unavailable message', () => {
+    for (const status of [502, 503, 504]) {
+      const error = problem(status, { title: 'Service Unavailable' });
+      expect(isApiUnavailableHttpError(error)).toBe(true);
+      expect(mapHttpError(error)).toBe(
+        'The API service is not available. Make sure it is running and try again.'
+      );
+    }
+
+    const proxyError = problem(500, 'Error occurred while trying to proxy: ECONNREFUSED');
+    expect(isApiUnavailableHttpError(proxyError)).toBe(true);
+    expect(mapHttpError(proxyError)).toBe(
+      'The API service is not available. Make sure it is running and try again.'
     );
   });
 
@@ -52,10 +74,12 @@ describe('mapHttpError', () => {
   });
 
   it('hides server details on 500 responses', () => {
-    const message = mapHttpError(
-      problem(500, { detail: 'Kafka broker localhost:9092 connection refused', title: 'Internal' })
-    );
-    expect(message).toBe('The service is unavailable right now. Please try again later.');
+    const error = problem(500, {
+      detail: 'Kafka broker localhost:9092 connection refused',
+      title: 'Internal'
+    });
+    expect(isApiUnavailableHttpError(error)).toBe(false);
+    expect(mapHttpError(error)).toBe('The service is unavailable right now. Please try again later.');
   });
 
   it('returns a generic message for non-HTTP errors', () => {

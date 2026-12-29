@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
 const FALLBACK_MESSAGE = 'The request could not be completed. Please try again.';
-const CONNECTION_MESSAGE =
-  'Could not connect to the service. Check that the application is available and try again.';
+const API_UNAVAILABLE_MESSAGE =
+  'The API service is not available. Make sure it is running and try again.';
 const SERVER_MESSAGE = 'The service is unavailable right now. Please try again later.';
 const VALIDATION_FALLBACK =
   'The submitted data is not valid. Review the information and try again.';
@@ -97,6 +97,34 @@ export interface MapHttpErrorOptions {
  * Maps an API error to a user-friendly English message.
  * Never exposes infrastructure details or internal server messages.
  */
+function errorBodyText(error: HttpErrorResponse): string {
+  if (typeof error.error === 'string') {
+    return error.error;
+  }
+  if (error.error && typeof error.error === 'object') {
+    try {
+      return JSON.stringify(error.error);
+    } catch {
+      return '';
+    }
+  }
+  return '';
+}
+
+/**
+ * Indicates whether the API itself cannot be reached (not running, network/CORS failure
+ * or gateway/proxy unavailable). Vite dev proxy reports ECONNREFUSED as HTTP 500.
+ */
+export function isApiUnavailableHttpError(error: unknown): boolean {
+  if (!(error instanceof HttpErrorResponse)) {
+    return false;
+  }
+  if ([0, 502, 503, 504].includes(error.status)) {
+    return true;
+  }
+  return /ECONNREFUSED|proxy error/i.test(errorBodyText(error));
+}
+
 export function mapHttpError(error: unknown, options?: MapHttpErrorOptions): string {
   if (!(error instanceof HttpErrorResponse)) {
     return FALLBACK_MESSAGE;
@@ -104,8 +132,8 @@ export function mapHttpError(error: unknown, options?: MapHttpErrorOptions): str
 
   const status = error.status;
 
-  if (status === 0) {
-    return CONNECTION_MESSAGE;
+  if (isApiUnavailableHttpError(error)) {
+    return API_UNAVAILABLE_MESSAGE;
   }
 
   if (status === 404) {
