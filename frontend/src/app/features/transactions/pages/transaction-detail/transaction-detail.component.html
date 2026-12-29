@@ -1,0 +1,151 @@
+<div class="detail-page">
+  <header class="page-head">
+    <div class="page-head__left">
+      <a mat-stroked-button routerLink="/transactions" class="tm-btn-secondary back-link">
+        <mat-icon>arrow_back</mat-icon>
+        Volver al listado
+      </a>
+      <h1>Detalle de la transacción</h1>
+    </div>
+    <button
+      mat-stroked-button
+      type="button"
+      class="tm-btn-secondary"
+      (click)="refresh()"
+      [disabled]="isLoading || refreshing">
+      <mat-icon [class.spin]="refreshing">refresh</mat-icon>
+      Actualizar
+    </button>
+  </header>
+
+  @if (isLoading && !transaction) {
+    <div class="state-panel" role="status" aria-live="polite">
+      <mat-spinner diameter="40" />
+      <p>Cargando el detalle de la transacción…</p>
+    </div>
+  } @else if (notFound) {
+    <div class="state-card">
+      <app-empty-state
+        icon="search_off"
+        title="Transacción no encontrada"
+        [message]="errorMessage"
+        actionLabel="Volver al listado"
+        actionIcon="arrow_back"
+        (action)="goToList()" />
+    </div>
+  } @else if (errorMessage && !transaction) {
+    <div class="state-card">
+      <app-empty-state
+        tone="error"
+        icon="cloud_off"
+        title="No se pudo cargar la transacción"
+        [message]="errorMessage"
+        actionLabel="Reintentar"
+        actionIcon="refresh"
+        (action)="retry()" />
+    </div>
+  } @else if (transaction) {
+    @let tx = transaction;
+    <div class="detail-grid">
+      <div class="detail-main">
+        @if (tx.status === 'Pending') {
+          <div class="pending-banner" role="status">
+            <mat-spinner diameter="20" />
+            <div class="pending-banner__text">
+              <strong>Validando la transacción</strong>
+              <span>El estado se actualizará automáticamente en unos segundos.</span>
+            </div>
+            @if (lastUpdatedAt) {
+              <span class="pending-banner__time">
+                Última consulta: {{ lastUpdatedAt | date: 'HH:mm:ss' }}
+              </span>
+            }
+          </div>
+        }
+
+        <article class="card hero-card" [class.hero-card--rejected]="tx.status === 'Rejected'">
+          <div class="hero-card__top">
+            <div>
+              <span class="eyebrow">Monto de la transacción</span>
+              <strong class="hero-card__amount">
+                {{ tx.amount | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}
+              </strong>
+              <span class="hero-card__type">{{ typeLabel(tx.transferType) }}</span>
+            </div>
+            <app-transaction-status-chip [status]="tx.status" />
+          </div>
+
+          @if (tx.status === 'Rejected') {
+            <div class="rejection-alert" role="alert">
+              <mat-icon aria-hidden="true">report</mat-icon>
+              <div>
+                <strong>Transacción rechazada por la validación antifraude</strong>
+                <p>{{ rejectionDescription(tx) }}</p>
+              </div>
+            </div>
+          }
+
+          @if (tx.status === 'Approved') {
+            <p class="approved-note">
+              <mat-icon aria-hidden="true">verified</mat-icon>
+              La transacción superó la validación antifraude y quedó aprobada.
+            </p>
+          }
+        </article>
+
+        <article class="card info-card">
+          <h2 class="card__title">Datos de la transacción</h2>
+          <dl class="info-grid">
+            <div>
+              <dt>Tipo de transferencia</dt>
+              <dd>{{ typeLabel(tx.transferType) }}</dd>
+            </div>
+            <div>
+              <dt>Monto</dt>
+              <dd class="info-grid__amount">
+                {{ tx.amount | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}
+              </dd>
+            </div>
+            <div class="info-grid__full">
+              <dt>Cuenta origen</dt>
+              <dd class="uuid-value">{{ tx.sourceAccountId }}</dd>
+            </div>
+            <div class="info-grid__full">
+              <dt>Cuenta destino</dt>
+              <dd class="uuid-value">{{ tx.targetAccountId }}</dd>
+            </div>
+            <div>
+              <dt>Fecha de la transacción</dt>
+              <dd>{{ tx.occurredAtUtc | date: 'dd/MM/yyyy, HH:mm:ss' }}</dd>
+            </div>
+            <div>
+              <dt>Registrada</dt>
+              <dd>{{ tx.createdAtUtc | date: 'dd/MM/yyyy, HH:mm:ss' }}</dd>
+            </div>
+            <div>
+              <dt>Última actualización</dt>
+              <dd>
+                @if (tx.updatedAtUtc) {
+                  {{ tx.updatedAtUtc | date: 'dd/MM/yyyy, HH:mm:ss' }}
+                } @else {
+                  <span class="muted">Sin actualizaciones registradas</span>
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Identificador</dt>
+              <dd class="uuid-value uuid-value--small">{{ tx.id }}</dd>
+            </div>
+          </dl>
+        </article>
+      </div>
+
+      <aside class="detail-side">
+        <article class="card timeline-card">
+          <h2 class="card__title">Ciclo de la transacción</h2>
+          <app-transaction-timeline [transaction]="tx" />
+        </article>
+      </aside>
+    </div>
+  }
+</div>

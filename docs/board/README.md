@@ -1,0 +1,71 @@
+# Tablero — TransactionManager
+
+> Tablero estándar del proyecto. Aquí se leen y escriben las historias, su alcance, criterios de aceptación, tareas y hallazgos abiertos. Cualquier sesión nueva empieza por aquí.
+
+## 1. Fuentes de verdad
+
+| Tema | Documento |
+|---|---|
+| Arranque y flujo de servicios | [`README.md`](../../README.md) |
+| Reglas del proyecto | [`AGENTS.md`](../../AGENTS.md) y el `AGENTS.md` global |
+| Documentación de negocio | [`docs/negocio/README.md`](../negocio/README.md) |
+| Documentación técnica | [`docs/tecnica/README.md`](../tecnica/README.md) |
+
+## 2. Estado actual
+
+- Backend .NET 11 con dos servicios autónomos en la raíz: `TransactionService/` (`src/` con Api, Application, Domain, Infrastructure; `test/` con Domain.Test, Application.Test, Api.Test, Infrastructure.Test y Test.Data; base `transaction_service`; 46 pruebas) y `AntiFraudService/` (`src/AntiFraud.Worker` con la validación antifraude; `test/AntiFraud.Worker.Test`; base `antifraud_service`; 26 pruebas). EF Core/PostgreSQL 16, Kafka, migración `InitialPostgres` propia en cada servicio.
+- Frontend Angular 22 en `frontend/` con pantallas de listado, alta y detalle de transacciones, sobre Angular Material (46 pruebas).
+- Infraestructura local en `docker-compose.yml` (PostgreSQL 16 en 5435 con dos bases vía `infra/postgres/init.sql`, Kafka 9092, Zookeeper 2181).
+- Documentación en `README.md`, `docs/negocio/` y `docs/tecnica/`.
+
+## 3. Decisiones
+
+| # | Decisión | Motivo | Dónde se reflejó |
+|---|---|---|---|
+| D1 | **PostgreSQL 16 en Docker Compose** con una base por servicio (`transaction_service`, `antifraud_service`) en lugar de SQLite. | El entorno ya exige Docker para Kafka; cada servicio conserva su propia persistencia. | `docker-compose.yml`, `infra/postgres/init.sql`, H1, H2 |
+| D2 | **Dos servicios autónomos en la raíz** (`TransactionService/` y `AntiFraudService/`) y frontend Angular en `frontend/`. | Corrige H1: cada servicio debe ser dueño de su lógica, persistencia y adaptadores Kafka como en el proyecto original. | H2, `AGENTS.md`, `README.md` |
+| D3 | **Eventos Kafka con status numérico (1/2/3)** y API JSON con enums como string. | Conserva el contrato de eventos existente y mejora el contrato HTTP para la interfaz. | H1, H2 |
+| D4 | **MediatR 12.4.1 sin licencia** y `transaction_manager`/`antifraud_service` con `totalAmount`, `pendingAmount`, `approvedAmount`, `rejectedAmount` en el resumen. | Producto de muestra no desplegado; sin ruido de licencia y montos claros por estado. | H2, `README.md` |
+
+## 4. Historias
+
+| ID | Historia | Área | Estado |
+|---|---|---|---|
+| [H1](H1-refactor-arquitectura-thoth-y-frontend.md) | Refactor backend a arquitectura Thoth y frontend Angular | backend · frontend · docs | Corregida por H2 |
+| [H2](H2-restaurar-responsabilidades-servicios.md) | Restaurar responsabilidad propia de TransactionService y AntiFraudService | backend · docs | Entregada — validación manual pendiente |
+| [H3](H3-separar-codigo-y-pruebas.md) | Separar código principal y pruebas en `src/` y `test/` | backend · docs | Entregada — validación manual pendiente |
+| [H4](H4-pruebas-api-e-infraestructura.md) | Agregar pruebas para TransactionService.Api y TransactionService.Infrastructure | backend · docs | Entregada |
+| [H5](H5-patron-pruebas-arrange-act-asserts.md) | Estandarizar pruebas con Arrange / Act / Asserts Mocks / Asserts callback y NSubstitute | backend · docs | Entregada |
+| [H6](H6-pruebas-persistencia-validacion-kafka.md) | Completar pruebas de persistencia, validación y Kafka en AntiFraudService y TransactionService | backend · docs | Entregada |
+
+## 5. Bitácora
+
+### Sesión 1 — 22 dic 2026
+- Configuración inicial de agentes del repositorio: se creó `AGENTS.md` con reglas específicas de TransactionManager y se levantó el tablero estándar.
+- Se registró la ruta objetivo: refactor breve a `backend/` y frontend Angular en `frontend/` (referencia `thoth-app`), pendiente de definir alcance y criterios.
+
+### Sesión 2 — 22 dic 2026
+- Usuario aprobó PostgreSQL 16 en Docker Compose y documentación gráfica de alto valor para GitHub.
+- Se registró y arrancó la historia H1 (refactor completo a arquitectura Thoth + frontend Angular).
+- H1 implementada y verificada (2 vueltas de `verifier`: LISTO). Backend .NET 11 con PostgreSQL/Kafka, frontend Angular 22, README con diagramas y documentación de negocio/técnica. Validación manual pendiente del usuario.
+
+### Sesión 3 — 29 dic 2026
+- Usuario detectó que H1 había centralizado la lógica en proyectos compartidos y dejado el worker sin responsabilidad propia.
+- H2: se separaron `TransactionService/` y `AntiFraudService/` como soluciones autónomas, cada una con dominio, aplicación, persistencia PostgreSQL, Kafka y pruebas propios; dos bases en compose; MediatR 12.4.1 sin licencia; contrato HTTP y frontend intactos.
+- Verificación `verifier`: primera vuelta con hallazgos menores de documentación (tablero y `frontend/README.md`), corregidos por lead; build y pruebas en verde (22 + 13 + 46). Pendiente validación manual del usuario con los nuevos comandos.
+
+### Sesión 4 — 29 dic 2026
+- H3: se separaron `src/` y `test/` en `TransactionService/` y `AntiFraudService/` siguiendo la distribución del proyecto de referencia; soluciones, csproj, factories, Dockerfiles, README, AGENTS y documentación técnica actualizados.
+- Build y pruebas en verde tras el movimiento: TransactionService 22/22 y AntiFraud.Worker 13/13.
+
+### Sesión 5 — 29 dic 2026
+- H4: se agregaron `TransactionService.Api.Test` (11 pruebas: endpoints, health, ProblemDetails y middleware) y `TransactionService.Infrastructure.Test` (6 pruebas: repositorio EF InMemory, paginación, resumen y UnitOfWork).
+- Total TransactionService 39/39; AntiFraud.Worker 13/13; frontend 46/46.
+
+### Sesión 6 — 29 dic 2026
+- H5: todas las pruebas backend quedaron con patrón Arrange / Act / Asserts Mocks / Asserts callback; mocks con NSubstitute (incluido `IEventPublisher` en `TransactionService.Api.Test`).
+- Suites en verde: TransactionService 39/39 y AntiFraud.Worker 13/13.
+
+### Sesión 7 — 29 dic 2026
+- H6: pruebas faltantes de `AntiFraud.Worker` (repositorio EF InMemory, `UnitOfWork`, validator, `ValidationBehavior`, serialización Kafka y `KafkaEventPublisher`) y paridad en `TransactionService` (`ValidationBehavior`, serialización Kafka y `KafkaEventPublisher`).
+- Suites en verde: TransactionService 46/46 y AntiFraud.Worker 26/26 (72 backend).

@@ -1,0 +1,103 @@
+<div class="create-page">
+  <header class="page-head">
+    <a mat-stroked-button routerLink="/transactions" class="tm-btn-secondary back-link">
+      <mat-icon>arrow_back</mat-icon>
+      Volver al listado
+    </a>
+    <div class="page-head__titles">
+      <h1>Nueva transacción</h1>
+      <p class="page-head__subtitle">
+        Registra una transferencia entre cuentas; la validación antifraude se realiza en segundo plano.
+      </p>
+    </div>
+  </header>
+
+  <form class="form-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (submitError) {
+      <div class="form-error" role="alert">
+        <mat-icon aria-hidden="true">error_outline</mat-icon>
+        <span>{{ submitError }}</span>
+      </div>
+    }
+
+    <div class="form-grid">
+      <mat-form-field appearance="outline" class="form-grid__full">
+        <mat-label>Cuenta origen</mat-label>
+        <mat-icon matPrefix>account_balance_wallet</mat-icon>
+        <input
+          matInput
+          formControlName="sourceAccountId"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="00000000-0000-0000-0000-000000000000"
+          aria-describedby="source-hint" />
+        <mat-hint id="source-hint">Identificador único de la cuenta desde la que sale el dinero.</mat-hint>
+        @if (sourceControl.hasError('required')) {
+          <mat-error>La cuenta origen es obligatoria.</mat-error>
+        } @else if (sourceControl.hasError('uuid')) {
+          <mat-error>Ingresa un identificador válido (8-4-4-4-12 caracteres hexadecimales).</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="form-grid__full">
+        <mat-label>Cuenta destino</mat-label>
+        <mat-icon matPrefix>savings</mat-icon>
+        <input
+          matInput
+          formControlName="targetAccountId"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="00000000-0000-0000-0000-000000000000"
+          aria-describedby="target-hint" />
+        <mat-hint id="target-hint">Identificador único de la cuenta que recibe el dinero.</mat-hint>
+        @if (targetControl.hasError('required')) {
+          <mat-error>La cuenta destino es obligatoria.</mat-error>
+        } @else if (targetControl.hasError('uuid')) {
+          <mat-error>Ingresa un identificador válido (8-4-4-4-12 caracteres hexadecimales).</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Tipo de transferencia</mat-label>
+        <mat-icon matPrefix>swap_horiz</mat-icon>
+        <mat-select formControlName="transferType">
+          @for (type of transferTypes; track type.value) {
+            <mat-option [value]="type.value">{{ type.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Interna entre cuentas propias, externa a otra entidad o pago de un servicio.</mat-hint>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Monto</mat-label>
+        <mat-icon matPrefix>payments</mat-icon>
+        <input
+          matInput
+          type="number"
+          formControlName="amount"
+          min="0.01"
+          step="0.01"
+          inputmode="decimal"
+          placeholder="0,00" />
+        <mat-hint>En pesos colombianos, mayor que cero.</mat-hint>
+        @if (amountControl.hasError('required')) {
+          <mat-error>El monto es obligatorio.</mat-error>
+        } @else if (amountControl.hasError('min')) {
+          <mat-error>El monto debe ser mayor que cero.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <div class="form-actions">
+      <a mat-stroked-button routerLink="/transactions" class="tm-btn-secondary">Cancelar</a>
+      <button mat-flat-button color="primary" type="submit" [disabled]="submitting">
+        @if (submitting) {
+          <mat-spinner diameter="18" class="button-spinner" />
+        } @else {
+          <mat-icon>check</mat-icon>
+        }
+        <span>{{ submitting ? 'Registrando…' : 'Registrar transacción' }}</span>
+      </button>
+    </div>
+  </form>
+</div>

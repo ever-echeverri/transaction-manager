@@ -1,137 +1,170 @@
 # TransactionManager
-A microservices-based system for processing and validating financial transactions.
 
-## Flow Diagram
+[![.NET](https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)](https://angular.dev/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Kafka](https://img.shields.io/badge/Kafka-Event%20Streaming-231F20?logo=apachekafka&logoColor=white)](https://kafka.apache.org/)
+
+Financial transactions processed asynchronously: a Minimal API records them, an independent worker validates them against anti-fraud rules through Kafka, and an Angular app lets users create and follow each transaction.
+
+## What it does
+
+A transaction starts as `Pending` after synchronous validation (non-empty account UUIDs, amount > 0, valid transfer type). The worker then decides:
+
+| Condition | Result |
+|---|---|
+| `amount <= 2000` AND UTC daily total for the same source account + `amount` <= `20000` | **Approved** |
+| `amount > 2000` | **Rejected**: `Transaction amount cannot exceed: 2000` |
+| UTC daily total + `amount` > `20000` | **Rejected**: `Total transactions for the day cannot exceed 20000` |
+| Both limits exceeded | **Rejected** with both reasons joined by `, ` |
+
+Limits are inclusive: 2000 per transaction and 20000 per source account/day are valid. Each service owns its own database and no cross-database query is needed.
+
+## Services
+
+| Service | Responsibility | Database |
+|---|---|---|
+| **TransactionService** (`TransactionService/`) | Minimal API: create, list, detail and summary endpoints; publishes `transactions.created`; consumes `transactions.validated` to update status. Swagger and `/health`. | `transaction_service` → `Transactions` |
+| **AntiFraudService** (`AntiFraudService/`) | `AntiFraud.Worker`: consumes `transactions.created`, applies anti-fraud rules, saves the assessment and publishes `transactions.validated`. No HTTP. | `antifraud_service` → `FraudAssessments` |
+| **Frontend** (`frontend/`) | Angular UI: create, list/filter/sort/paginate, detail and live status tracking. | — |
+
+## Architecture
+
 ```mermaid
-graph TD;
-
-%% Servicios
-TRANSACTION[Transaction Service] --> TRANSACTION_DB[(Transaction Database)];
-ANTI_FRAUD[Anti-Fraud Service] --> ANTI_FRAUD_DB[(Anti-Fraud Database)];
-
-%% Subgráfico de Kafka
-subgraph Kafka Topics
-    CREATED_EVENT["transactions.created"]
-    VALIDATED_EVENT["transactions.validated"]
-end
-
-%% Publicación de eventos en Kafka
-TRANSACTION --> CREATED_EVENT;
-TRANSACTION --> VALIDATED_EVENT;
-
-%% Consumo de eventos desde Kafka
-ANTI_FRAUD --> CREATED_EVENT;
-ANTI_FRAUD --> VALIDATED_EVENT;
+flowchart LR
+    UI["Angular 22"] -->|"REST /api"| API
+    API["TransactionService.Api<br/>:5268 / :7159"] -->|"EF Core"| DB1[("transaction_service")]
+    API -->|"transactions.created"| K{{"Kafka :9092"}}
+    K -->|"transactions.created"| WORKER["AntiFraud.Worker"]
+    WORKER -->|"EF Core"| DB2[("antifraud_service")]
+    WORKER -->|"transactions.validated"| K
+    K -->|"transactions.validated"| API
 ```
 
-## Prerequisites
+### Engineering highlights
 
-Make sure you have the following installed on your system:
+| Backend | Frontend |
+|---|---|
+| DDD aggregates and value objects (`Transaction`, `FraudAssessment`, `AccountId`, `Amount`), domain service `AntiFraudRuleService` | Angular 22 standalone, feature-first (`core/`, `shared/`, `features/transactions`) |
+| Hexagonal: domain/application ports and infrastructure adapters (EF Core, Kafka) | Lazy-loaded pages via `loadChildren` + `loadComponent` |
+| CQRS with MediatR 12 and vertical slices per use case | Angular Material, SCSS theme, responsive layout, executive-style grid |
+| Minimal APIs, FluentValidation pipeline, ProblemDetails | RxJS (`switchMap`, 300 ms search debounce, polling) + signals/`OnPush`; zoneless |
+| PostgreSQL 16 with one DbContext/migration per service; idempotent worker | Typed `HttpClient` API, Spanish error mapping, Vitest tests |
 
-- [.NET 8.0](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop)
-- Git
+## Quick start
 
-## Getting Started
-
-### 1. Clone the repository
+Requirements: .NET SDK 11, Node.js 22/24, Docker Desktop. Use one terminal per service.
 
 ```bash
-git clone https://github.com/EverEcheverri/TransactionManager.git
-cd TransactionManager
+# Terminal 0 — PostgreSQL (5435, two databases), Kafka (9092), Zookeeper (2181)
+cd /d/Repositories/TransactionManager
+docker compose up -d
+
+# Terminal 1 — TransactionService API
+cd /d/Repositories/TransactionManager/TransactionService/src/TransactionService.Api
+dotnet run
+
+# Terminal 2 — AntiFraudService worker
+cd /d/Repositories/TransactionManager/AntiFraudService/src/AntiFraud.Worker
+dotnet run
+
+# Terminal 3 — Angular frontend
+cd /d/Repositories/TransactionManager/frontend
+npm install && npm start
 ```
 
-### 2. Start Kafka and Zookeeper
+| Access | URL / connection |
+|---|---|
+| Frontend | http://localhost:4200 |
+| Swagger | http://localhost:5268/swagger |
+| Health | http://localhost:5268/health |
+| API | http://localhost:5268/api |
+| PostgreSQL | `localhost:5435` · user/password `transaction_manager` · databases `transaction_service`, `antifraud_service` |
+| Kafka | `localhost:9092` |
 
-This project uses Kafka as the message broker. You can run Kafka and Zookeeper using Docker Compose:
+Both services apply their own `InitialPostgres` migration on startup in `Development`. Compose creates both databases (`infra/postgres/init.sql`) and both Kafka topics (`kafka-init`).
+
+## How to test
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Create transaction: source `11111111-1111-4111-8111-111111111111`, target `22222222-2222-4222-8222-222222222222`, type `Internal`, amount `1500` | `Pending` → **Approved** |
+| 2 | Create with amount `2500` | **Rejected**: `Transaction amount cannot exceed: 2000` |
+| 3 | Same source account: 10 transactions of `1900`, then one of `1500` | Last is **Rejected**: `Total transactions for the day cannot exceed 20000` |
+| 4 | Same source account: 10 transactions of `1900`, then one of `2500` | **Rejected** with both reasons |
+| 5 | In `/transactions`: search, filter, sort, paginate, open detail, resize | Grid works, auto-refresh while `Pending`, timeline and rejection reason shown |
 
 ```bash
-docker-compose up -d
+# Create via API
+curl -X POST http://localhost:5268/api/transactions \
+  -H "Content-Type: application/json" \
+  -d '{"sourceAccountId":"11111111-1111-4111-8111-111111111111","targetAccountId":"22222222-2222-4222-8222-222222222222","transferType":"Internal","amount":1500}'
+
+# Automated tests
+dotnet test TransactionService/TransactionService.sln
+dotnet test AntiFraudService/AntiFraudService.sln
+cd frontend && npm test && npm run build
 ```
 
-This will start:
+<details>
+<summary>More test data, DB/KaDeck inspection and stop commands</summary>
 
-- Zookeeper (port `2181`)
-- Kafka (port `9092`)
-
-> Asegúrate de que Docker esté corriendo antes de ejecutar este comando.
-
-### 3. Restore dependencies
-
-```bash
-dotnet restore
-```
-
-### 4. Run the services
-
-#### Run TransactionService
-
-```bash
-dotnet run --project TransactionService
-```
-
-#### Run AntiFraud.Worker
-
-```bash
-dotnet run --project AntiFraud.Worker
-```
-
-### 5. Verify everything is working
-
-You should see logs indicating that the services are connected to Kafka and processing messages.
-
-## Configuration
-
-Each service reads its configuration from `appsettings.json`. Example:
-
-```json
-{
-  "Kafka": {
-    "BootstrapServers": "localhost:9092",
-    "TransactionsCreatedTopic": "transactions.created",
-    "TransactionsValidatedTopic": "transactions.validated"
-  }
+```powershell
+# Case 3 helper: create 10 transactions of 1900 and wait for each result
+$body = @{
+  sourceAccountId = "55555555-5555-4555-8555-555555555555"
+  targetAccountId = "66666666-6666-4666-8666-666666666666"
+  transferType    = "Internal"
+  amount          = 1900
+} | ConvertTo-Json
+1..10 | ForEach-Object {
+  $tx = Invoke-RestMethod -Method Post -Uri http://localhost:5268/api/transactions -ContentType "application/json" -Body $body
+  do { Start-Sleep -Milliseconds 500; $tx = Invoke-RestMethod "http://localhost:5268/api/transactions/$($tx.id)" } while ($tx.status -eq "Pending")
+  Write-Host "$($tx.id) -> $($tx.status)"
 }
 ```
 
-You can override these values using `appsettings.Development.json` or environment variables.
+- **PostgreSQL:** two connections in DBeaver/pgAdmin — host `localhost`, port `5435`, user/password `transaction_manager`; database `transaction_service` (`Transactions`) or `antifraud_service` (`FraudAssessments`). From a terminal: `docker exec -it transaction-manager-postgres psql -U transaction_manager -d transaction_service` (or `-d antifraud_service`).
+- **KaDeck:** connection type Kafka Cluster, bootstrap `localhost:9092`, security `PLAINTEXT`; topics `transactions.created` and `transactions.validated`.
+- **Stop:** `Ctrl+C` in each terminal, then `docker compose down`. Use `docker compose down -v` only to reset data.
 
+</details>
 
-## Troubleshooting
+## Tests
 
-- ❌ **Kafka connection error**: Make sure Docker is running and the Kafka container is healthy.
-- ❌ **Topics not found**: Kafka will auto-create topics if configured properly. You can also use Kafka CLI tools or UI tools like Kafdrop.
-- ❌ **Port conflict**: Ensure ports `9092` (Kafka) and `2181` (Zookeeper) are not being used by other applications.
+| Suite | Tests |
+|---|---|
+| TransactionService Domain + Application + Api + Infrastructure | 46 (10 + 15 + 11 + 10) |
+| AntiFraud.Worker Domain + Application + Persistence + Kafka | 26 (8 + 10 + 4 + 4) |
+| Frontend (Vitest + jsdom) | 46 |
 
-## Future Improvements
+All backend tests follow Arrange / Act / Asserts Mocks / Asserts callback with NSubstitute for mocks.
 
-- Add Docker support for the microservices
-- Add retry logic and dead-letter queue
-- Add health checks and observability
-- Add integration and contract testing
+## Project structure
 
-## Docker Compose for Kafka
+```text
+TransactionManager/
+├── TransactionService/
+│   ├── TransactionService.sln
+│   ├── src/            # Api, Application, Domain, Infrastructure
+│   └── test/           # Domain.Test, Application.Test, Api.Test, Infrastructure.Test, Test.Data
+├── AntiFraudService/
+│   ├── AntiFraudService.sln
+│   ├── src/AntiFraud.Worker/  # Domain, Application, MessageBus/Kafka, Persistence, Migrations
+│   └── test/AntiFraud.Worker.Test/
+├── frontend/
+│   └── src/app/{core, shared, features/transactions}
+├── docs/{board, negocio, tecnica}
+├── infra/postgres/init.sql
+├── docker-compose.yml
+└── global.json
+```
 
-To simplify the setup of Kafka and Zookeeper, you can use Docker Compose. Below is a sample docker-compose.yml file that you can include in your project root directory.
+## Docs
 
-### Sample docker-compose.yml
+- [`docs/tecnica/01-arquitectura-y-api.md`](docs/tecnica/01-arquitectura-y-api.md) — API contract, events, schema, configuration and architecture details.
+- [`docs/negocio/01-transacciones-y-validacion-antifraude.md`](docs/negocio/01-transacciones-y-validacion-antifraude.md) — business rules and scope.
+- [`docs/board/README.md`](docs/board/README.md) — stories, decisions and verification record.
+- [`frontend/README.md`](frontend/README.md) — frontend commands and screens.
 
-```yaml
-version: '3.8'
-services:
-  zookeeper:
-    image: confluentinc/cp-zookeeper:5.5.3
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-  kafka:
-    image: confluentinc/cp-enterprise-kafka:5.5.3
-    depends_on: [zookeeper]
-    environment:
-      KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
-      KAFKA_BROKER_ID: 1
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_JMX_PORT: 9991
-    ports:
-      - 9092:9092
+Scope note: demo without authentication or multi-tenancy; anti-fraud validation is eventually consistent and the UI polls while a transaction is `Pending`.

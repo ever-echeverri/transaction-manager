@@ -396,3 +396,15 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+# TransactionManager local artifacts
+node_modules/
+frontend/.angular/
+frontend/dist/
+frontend/.cert/
+**/appsettings.*.local.json
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal

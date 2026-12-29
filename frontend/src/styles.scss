@@ -1,0 +1,175 @@
+@import '@angular/material/prebuilt-themes/azure-blue.css';
+
+:root {
+  --tm-ink: #101828;
+  --tm-navy: #16215b;
+  --tm-indigo: #3949ab;
+  --tm-indigo-dark: #283593;
+  --tm-teal: #00897b;
+  --tm-bg: #f2f5fb;
+  --tm-surface: #ffffff;
+  --tm-border: rgba(16, 24, 40, 0.09);
+  --tm-muted: rgba(16, 24, 40, 0.64);
+  --tm-radius: 14px;
+  --tm-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px rgba(22, 33, 91, 0.07);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--tm-ink);
+  background: var(--tm-bg);
+  font-family: Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* Estándar de grids Material (copiado de Thoth): encabezado índigo, zebra y hover. */
+table.mat-mdc-table,
+table[mat-table],
+.mat-mdc-table,
+.mat-table {
+  width: 100%;
+
+  th.mat-mdc-header-cell,
+  th[mat-header-cell],
+  td.mat-mdc-cell,
+  td[mat-cell],
+  .mat-header-cell,
+  .mat-cell,
+  .mat-footer-cell,
+  .mat-mdc-footer-cell {
+    vertical-align: middle;
+    box-sizing: border-box;
+  }
+}
+
+.mat-mdc-table .mat-mdc-header-row {
+  height: 48px;
+}
+
+.mat-mdc-table .mat-mdc-header-cell {
+  background-color: #3f51b5 !important;
+  color: #ffffff !important;
+  padding: 0 16px;
+  vertical-align: middle;
+  box-sizing: border-box;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  .mat-sort-header-container {
+    color: #ffffff !important;
+    align-items: center;
+    min-height: 48px;
+
+    .mat-sort-header-arrow {
+      color: #ffffff !important;
+
+      path {
+        fill: #ffffff !important;
+      }
+    }
+  }
+}
+
+.mat-mdc-table .mat-mdc-cell {
+  vertical-align: middle;
+  padding: 0 16px;
+  box-sizing: border-box;
+  color: #1e293b;
+  font-size: 0.86rem;
+  border-bottom-color: rgba(0, 0, 0, 0.08);
+}
+
+:where(.mat-mdc-table, .mat-table) .mat-mdc-row,
+:where(.mat-mdc-table, .mat-table) .mat-row {
+  transition: background-color 0.15s ease;
+}
+
+:where(.mat-mdc-table, .mat-table) .mat-mdc-row:nth-child(even),
+:where(.mat-mdc-table, .mat-table) .mat-row:nth-child(even) {
+  background-color: rgba(63, 81, 181, 0.045);
+}
+
+:where(.mat-mdc-table, .mat-table) .mat-mdc-row:hover,
+:where(.mat-mdc-table, .mat-table) .mat-row:hover {
+  background-color: rgba(63, 81, 181, 0.1);
+}
+
+.mat-mdc-table th.tm-cell-right .mat-sort-header-container {
+  justify-content: flex-end;
+}
+
+.tm-cell-right {
+  text-align: right;
+}
+
+/* Botón secundario (volver, cancelar): contorno índigo suave. */
+button.tm-btn-secondary.mat-mdc-outlined-button,
+a.tm-btn-secondary.mat-mdc-outlined-button {
+  border-color: rgba(57, 73, 171, 0.4) !important;
+  color: #303f9f !important;
+  background-color: rgba(57, 73, 171, 0.05);
+
+  .mat-icon {
+    margin-right: 6px;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: rgba(57, 73, 171, 0.1);
+  }
+}
+
+/* Snackbars de éxito y error. */
+.cdk-overlay-container .tm-snack-success.mat-mdc-snack-bar-container,
+.cdk-overlay-container .tm-snack-error.mat-mdc-snack-bar-container {
+  --mat-snack-bar-container-color: #1b5e20;
+  --mat-snackbar-container-color: #1b5e20;
+  --mat-snack-bar-supporting-text-color: #ffffff;
+  --mat-snackbar-supporting-text-color: #ffffff;
+  --mdc-snackbar-container-color: #1b5e20;
+  --mdc-snackbar-supporting-text-color: #ffffff;
+  border-radius: 10px;
+
+  .mat-mdc-snack-bar-label {
+    font-weight: 500;
+  }
+}
+
+.cdk-overlay-container .tm-snack-error.mat-mdc-snack-bar-container {
+  --mat-snack-bar-container-color: #b3261e;
+  --mat-snackbar-container-color: #b3261e;
+  --mdc-snackbar-container-color: #b3261e;
+}
+
+/* Ajustes táctiles en pantallas pequeñas. */
+@media (max-width: 640px) {
+  .mat-mdc-table .mat-mdc-header-cell,
+  .mat-mdc-table .mat-mdc-cell {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
