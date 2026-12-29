@@ -139,6 +139,6 @@ public sealed class ExceptionHandlingMiddlewareTests
         var body = await ReadBodyAsync(context);
         body.Should().NotContain("secret failure");
         using var json = JsonDocument.Parse(body);
-        json.RootElement.GetProperty("detail").GetString().Should().Be("Ha ocurrido un error interno.");
+        json.RootElement.GetProperty("detail").GetString().Should().Be("An internal error occurred.");
     }
 }

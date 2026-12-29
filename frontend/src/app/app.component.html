@@ -1,37 +1,37 @@
 <mat-toolbar class="shell-toolbar">
-  <a class="shell-brand" routerLink="/transactions" aria-label="TransactionManager, ir al listado de transacciones">
+  <a class="shell-brand" routerLink="/transactions" aria-label="TransactionManager, go to transaction list">
     <span class="shell-brand__mark" aria-hidden="true">
       <mat-icon>swap_horiz</mat-icon>
     </span>
     <span class="shell-brand__text">
-      <span class="shell-brand__name">TransactionManager</span>
-      <span class="shell-brand__tagline">Gestión de transacciones</span>
+      <span class="shell-brand__name">Transaction Manager</span>
+      <span class="shell-brand__tagline">Transaction management</span>
     </span>
   </a>
 
   <span class="shell-spacer"></span>
 
-  <nav class="shell-nav" aria-label="Navegación principal">
+  <nav class="shell-nav" aria-label="Main navigation">
     <a
       mat-button
       routerLink="/transactions"
       class="shell-nav__link"
       [class.shell-nav__link--active]="isTransactionsActive()"
-      aria-label="Transacciones"
-      matTooltip="Transacciones"
+      aria-label="Transactions"
+      matTooltip="Transactions"
       matTooltipPosition="below"
       [matTooltipDisabled]="true">
       <mat-icon>receipt_long</mat-icon>
-      <span class="shell-nav__label">Transacciones</span>
+      <span class="shell-nav__label">Transactions</span>
     </a>
     <a
       mat-flat-button
       routerLink="/transactions/new"
       class="shell-nav__cta"
       [class.shell-nav__cta--active]="isNewTransactionActive()"
-      aria-label="Nueva transacción">
+      aria-label="New transaction">
       <mat-icon>add</mat-icon>
-      <span class="shell-nav__label">Nueva transacción</span>
+      <span class="shell-nav__label">New transaction</span>
     </a>
   </nav>
 </mat-toolbar>

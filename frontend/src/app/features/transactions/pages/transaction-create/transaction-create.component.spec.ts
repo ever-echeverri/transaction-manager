@@ -1,5 +1,3 @@
-import { registerLocaleData } from '@angular/common';
-import localeEsCo from '@angular/common/locales/es-CO';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -10,8 +8,6 @@ import { of, throwError } from 'rxjs';
 import { Transaction } from '../../data-access/transaction.model';
 import { TransactionsApi } from '../../data-access/transactions.api';
 import { TransactionCreateComponent } from './transaction-create.component';
-
-registerLocaleData(localeEsCo);
 
 const SOURCE_ID = '11111111-1111-4111-8111-111111111111';
 const TARGET_ID = '22222222-2222-4222-8222-222222222222';
@@ -41,7 +37,7 @@ describe('TransactionCreateComponent', () => {
       providers: [
         provideRouter([]),
         provideNoopAnimations(),
-        { provide: LOCALE_ID, useValue: 'es-CO' },
+        { provide: LOCALE_ID, useValue: 'en-US' },
         { provide: TransactionsApi, useValue: apiMock },
         { provide: MatSnackBar, useValue: snackMock }
       ]
@@ -146,8 +142,8 @@ describe('TransactionCreateComponent', () => {
       amount: 1500.5
     });
     expect(snackMock.open).toHaveBeenCalledWith(
-      'Transacción registrada. La validación antifraude está en curso.',
-      'Cerrar',
+      'Transaction registered. Anti-fraud validation is in progress.',
+      'Close',
       expect.objectContaining({ panelClass: ['tm-snack-success'] })
     );
     expect(navigateSpy).toHaveBeenCalledWith(['/transactions', created.id]);
@@ -171,10 +167,10 @@ describe('TransactionCreateComponent', () => {
     component.submit();
     fixture.detectChanges();
 
-    expect(component.submitError).toBe('El monto debe ser mayor que cero.');
+    expect(component.submitError).toBe('Amount must be greater than zero.');
     expect(snackMock.open).toHaveBeenCalledWith(
-      'El monto debe ser mayor que cero.',
-      'Cerrar',
+      'Amount must be greater than zero.',
+      'Close',
       expect.objectContaining({ panelClass: ['tm-snack-error'] })
     );
     expect(fixture.nativeElement.querySelector('.form-error')).not.toBeNull();

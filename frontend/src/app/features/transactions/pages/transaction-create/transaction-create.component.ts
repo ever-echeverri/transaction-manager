@@ -112,8 +112,8 @@ export class TransactionCreateComponent {
         next: (created) => {
           this.submitting = false;
           this.snackBar.open(
-            'Transacción registrada. La validación antifraude está en curso.',
-            'Cerrar',
+            'Transaction registered. Anti-fraud validation is in progress.',
+            'Close',
             { duration: 5000, panelClass: ['tm-snack-success'] }
           );
           const target = created?.id ? ['/transactions', created.id] : ['/transactions'];
@@ -123,7 +123,7 @@ export class TransactionCreateComponent {
         error: (error: unknown) => {
           this.submitting = false;
           this.submitError = mapHttpError(error);
-          this.snackBar.open(this.submitError, 'Cerrar', {
+          this.snackBar.open(this.submitError, 'Close', {
             duration: 7000,
             panelClass: ['tm-snack-error']
           });

@@ -1,5 +1,3 @@
-import { registerLocaleData } from '@angular/common';
-import localeEsCo from '@angular/common/locales/es-CO';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -10,7 +8,6 @@ import { Transaction, TransactionsSummary } from '../../data-access/transaction.
 import { TransactionsApi } from '../../data-access/transactions.api';
 import { TransactionsListComponent } from './transactions-list.component';
 
-registerLocaleData(localeEsCo);
 
 const SOURCE_ID = '11111111-1111-4111-8111-111111111111';
 const TARGET_ID = '22222222-2222-4222-8222-222222222222';
@@ -69,7 +66,7 @@ describe('TransactionsListComponent', () => {
       providers: [
         provideRouter([]),
         provideNoopAnimations(),
-        { provide: LOCALE_ID, useValue: 'es-CO' },
+        { provide: LOCALE_ID, useValue: 'en-US' },
         { provide: TransactionsApi, useValue: apiMock }
       ]
     }).compileComponents();
@@ -111,10 +108,10 @@ describe('TransactionsListComponent', () => {
     expect(component.transactions.length).toBe(1);
     expect(component.totalCount).toBe(1);
     expect(component.summary?.totalAmount).toBe(3200);
-    expect(fixture.nativeElement.textContent).toContain('Pendiente');
-    expect(fixture.nativeElement.textContent).toContain('Interna');
+    expect(fixture.nativeElement.textContent).toContain('Pending');
+    expect(fixture.nativeElement.textContent).toContain('Internal');
 
-    // Con una transacción pendiente se activa el refresco automático.
+    // A pending transaction enables automatic refresh.
     expect(component.hasPending).toBe(true);
     expect(component.autoRefreshActive).toBe(true);
     expect(fixture.nativeElement.querySelector('.auto-refresh-note')).not.toBeNull();
@@ -289,7 +286,7 @@ describe('TransactionsListComponent', () => {
       providers: [
         provideRouter([]),
         provideNoopAnimations(),
-        { provide: LOCALE_ID, useValue: 'es-CO' },
+        { provide: LOCALE_ID, useValue: 'en-US' },
         { provide: TransactionsApi, useValue: apiMock }
       ]
     }).compileComponents();
@@ -314,7 +311,7 @@ describe('TransactionsListComponent', () => {
       providers: [
         provideRouter([]),
         provideNoopAnimations(),
-        { provide: LOCALE_ID, useValue: 'es-CO' },
+        { provide: LOCALE_ID, useValue: 'en-US' },
         { provide: TransactionsApi, useValue: apiMock }
       ]
     }).compileComponents();
@@ -325,15 +322,15 @@ describe('TransactionsListComponent', () => {
     fixture.detectChanges();
 
     expect(component.requestError).toBe(
-      'El servicio no está disponible en este momento. Inténtalo de nuevo más tarde.'
+      'The service is unavailable right now. Please try again later.'
     );
     expect(component.transactions).toEqual([]);
-    expect(fixture.nativeElement.textContent).toContain('No se pudieron cargar las transacciones');
+    expect(fixture.nativeElement.textContent).toContain('Could not load transactions');
   });
 
   it('renders an empty state when there are no results', async () => {
     await setup([], 0);
 
-    expect(fixture.nativeElement.textContent).toContain('Aún no hay transacciones');
+    expect(fixture.nativeElement.textContent).toContain('No transactions yet');
   });
 });

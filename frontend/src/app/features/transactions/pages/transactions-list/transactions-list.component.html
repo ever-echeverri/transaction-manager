@@ -1,9 +1,9 @@
 <div class="transactions-page">
   <header class="page-head">
     <div class="page-head__titles">
-      <h1>Transacciones</h1>
+      <h1>Transactions</h1>
       <p class="page-head__subtitle">
-        Consulta el estado de las operaciones y su validación antifraude.
+        Track transaction status and anti-fraud validation.
       </p>
     </div>
     <div class="page-head__actions">
@@ -14,27 +14,27 @@
         (click)="refresh()"
         [disabled]="isLoading">
         <mat-icon>refresh</mat-icon>
-        Actualizar
+        Refresh
       </button>
       <a mat-flat-button color="primary" routerLink="/transactions/new">
         <mat-icon>add</mat-icon>
-        Nueva transacción
+        New transaction
       </a>
     </div>
   </header>
 
   <app-transaction-summary [summary]="summary" />
 
-  <section class="toolbar-card" aria-label="Búsqueda y filtros">
+  <section class="toolbar-card" aria-label="Search and filters">
     <div class="toolbar-row">
       <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
-        <mat-label>Buscar</mat-label>
+        <mat-label>Search</mat-label>
         <input
           matInput
           #searchInput
           type="search"
-          aria-label="Buscar transacciones"
-          placeholder="Cuenta, motivo o identificador"
+          aria-label="Search transactions"
+          placeholder="Account, reason or identifier"
           (input)="onSearchInput($event)"
           (keyup.enter)="applySearchNow(searchInput.value)" />
         <button
@@ -42,17 +42,17 @@
           matSuffix
           type="button"
           class="search-submit"
-          aria-label="Buscar ahora"
-          matTooltip="Buscar ahora"
+          aria-label="Search now"
+          matTooltip="Search now"
           (click)="applySearchNow(searchInput.value)">
           <mat-icon>search</mat-icon>
         </button>
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="status-field" subscriptSizing="dynamic">
-        <mat-label>Estado</mat-label>
+        <mat-label>Status</mat-label>
         <mat-select
-          aria-label="Filtrar por estado"
+          aria-label="Filter by status"
           [ngModel]="statusFilter"
           (ngModelChange)="onStatusChange($event)">
           @for (option of statusOptions; track option.value) {
@@ -66,28 +66,28 @@
       <p class="auto-refresh-note" role="status">
         <mat-icon aria-hidden="true">autorenew</mat-icon>
         <span>
-          Hay transacciones pendientes: el listado se actualiza automáticamente cada 5 segundos.
+          There are pending transactions: the list refreshes automatically every 5 seconds.
           @if (lastUpdatedAt) {
-            Última actualización: {{ lastUpdatedAt | date: 'HH:mm:ss' }}.
+            Last update: {{ lastUpdatedAt | date: 'HH:mm:ss' }}.
           }
         </span>
       </p>
     }
   </section>
 
-  <section class="table-card" aria-label="Listado de transacciones">
+  <section class="table-card" aria-label="Transaction list">
     @if (isLoading && transactions.length === 0) {
       <div class="state-panel" role="status" aria-live="polite">
         <mat-spinner diameter="40" />
-        <p>Cargando transacciones…</p>
+        <p>Loading transactions…</p>
       </div>
     } @else if (requestError && transactions.length === 0) {
       <app-empty-state
         tone="error"
         icon="cloud_off"
-        title="No se pudieron cargar las transacciones"
+        title="Could not load transactions"
         [message]="requestError"
-        actionLabel="Reintentar"
+        actionLabel="Retry"
         actionIcon="refresh"
         (action)="refresh()" />
     } @else if (transactions.length === 0) {
@@ -95,12 +95,12 @@
         icon="receipt_long"
         [title]="emptyTitle"
         [message]="emptyMessage"
-        [actionLabel]="hasActiveFilters ? 'Limpiar filtros' : 'Registrar transacción'"
+        [actionLabel]="hasActiveFilters ? 'Clear filters' : 'Register transaction'"
         [actionIcon]="hasActiveFilters ? 'filter_alt_off' : 'add'"
         (action)="onEmptyAction()" />
     } @else {
       @if (isLoading) {
-        <mat-progress-bar mode="indeterminate" aria-label="Actualizando transacciones" />
+        <mat-progress-bar mode="indeterminate" aria-label="Refreshing transactions" />
       }
 
       <div class="table-scroll">
@@ -113,14 +113,14 @@
           matSortDisableClear
           (matSortChange)="onSortChange($event)">
           <ng-container matColumnDef="occurredAtUtc">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Fecha</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Date</th>
             <td mat-cell *matCellDef="let transaction">
-              {{ transaction.occurredAtUtc | date: 'dd/MM/yyyy, HH:mm' }}
+              {{ transaction.occurredAtUtc | date: 'MM/dd/yyyy, HH:mm' }}
             </td>
           </ng-container>
 
           <ng-container matColumnDef="sourceAccountId">
-            <th mat-header-cell *matHeaderCellDef>Cuenta origen</th>
+            <th mat-header-cell *matHeaderCellDef>Source account</th>
             <td mat-cell *matCellDef="let transaction">
               <span
                 class="account-code"
@@ -132,7 +132,7 @@
           </ng-container>
 
           <ng-container matColumnDef="targetAccountId">
-            <th mat-header-cell *matHeaderCellDef>Cuenta destino</th>
+            <th mat-header-cell *matHeaderCellDef>Target account</th>
             <td mat-cell *matCellDef="let transaction">
               <span
                 class="account-code"
@@ -144,26 +144,26 @@
           </ng-container>
 
           <ng-container matColumnDef="transferType">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Tipo</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Type</th>
             <td mat-cell *matCellDef="let transaction">{{ typeLabel(transaction.transferType) }}</td>
           </ng-container>
 
           <ng-container matColumnDef="amount">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header class="tm-cell-right">Monto</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header class="tm-cell-right">Amount</th>
             <td mat-cell *matCellDef="let transaction" class="tm-cell-right amount-cell">
               {{ transaction.amount | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}
             </td>
           </ng-container>
 
           <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
             <td mat-cell *matCellDef="let transaction">
               <app-transaction-status-chip [status]="transaction.status" />
             </td>
           </ng-container>
 
           <ng-container matColumnDef="rejectionReason">
-            <th mat-header-cell *matHeaderCellDef>Motivo de rechazo</th>
+            <th mat-header-cell *matHeaderCellDef>Rejection reason</th>
             <td mat-cell *matCellDef="let transaction">
               @if (transaction.status === 'Rejected') {
                 <span
@@ -179,16 +179,16 @@
           </ng-container>
 
           <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef>Acciones</th>
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
             <td mat-cell *matCellDef="let transaction">
               <button
                 mat-button
                 type="button"
                 class="view-button"
                 (click)="viewTransaction(transaction.id)"
-                [attr.aria-label]="'Ver detalle de la transacción ' + abbreviateAccount(transaction.id)">
+                [attr.aria-label]="'View transaction details ' + abbreviateAccount(transaction.id)">
                 <mat-icon>visibility</mat-icon>
-                Ver
+                View
               </button>
             </td>
           </ng-container>
@@ -199,7 +199,7 @@
       </div>
 
       <mat-paginator
-        aria-label="Paginación de transacciones"
+        aria-label="Transaction pagination"
         [length]="totalCount"
         [pageSize]="pageSize"
         [pageIndex]="page - 1"

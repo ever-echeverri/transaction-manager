@@ -5,13 +5,13 @@ import { MatPaginatorIntl } from '@angular/material/paginator';
 import { MAT_DATE_LOCALE } from '@angular/material/core';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { routes } from './app.routes';
-import { SpanishPaginatorIntl } from './core/i18n/spanish-paginator-intl';
+import { EnglishPaginatorIntl } from './core/i18n/english-paginator-intl';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    { provide: LOCALE_ID, useValue: 'es-CO' },
-    { provide: MAT_DATE_LOCALE, useValue: 'es-CO' },
-    { provide: MatPaginatorIntl, useClass: SpanishPaginatorIntl },
+    { provide: LOCALE_ID, useValue: 'en-US' },
+    { provide: MAT_DATE_LOCALE, useValue: 'en-US' },
+    { provide: MatPaginatorIntl, useClass: EnglishPaginatorIntl },
     provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
     provideHttpClient(withXhr()),
     provideAnimations()

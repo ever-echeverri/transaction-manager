@@ -1,5 +1,3 @@
-import { registerLocaleData } from '@angular/common';
-import localeEsCo from '@angular/common/locales/es-CO';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -10,8 +8,6 @@ import { of, throwError } from 'rxjs';
 import { Transaction } from '../../data-access/transaction.model';
 import { TransactionsApi } from '../../data-access/transactions.api';
 import { TransactionDetailComponent } from './transaction-detail.component';
-
-registerLocaleData(localeEsCo);
 
 const TRANSACTION_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 
@@ -59,7 +55,7 @@ describe('TransactionDetailComponent', () => {
       providers: [
         provideRouter([{ path: 'transactions', children: [] }]),
         provideNoopAnimations(),
-        { provide: LOCALE_ID, useValue: 'es-CO' },
+        { provide: LOCALE_ID, useValue: 'en-US' },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: { get: () => TRANSACTION_ID } } }
@@ -82,8 +78,8 @@ describe('TransactionDetailComponent', () => {
     expect(component.transaction?.status).toBe('Pending');
     expect(component.polling).toBe(true);
     expect(component.notFound).toBe(false);
-    expect(fixture.nativeElement.textContent).toContain('Validando la transacción');
-    expect(fixture.nativeElement.textContent).toContain('En validación antifraude');
+    expect(fixture.nativeElement.textContent).toContain('Validating transaction');
+    expect(fixture.nativeElement.textContent).toContain('Under anti-fraud review');
   });
 
   it('highlights the translated rejection reason for rejected transactions', async () => {
@@ -98,7 +94,7 @@ describe('TransactionDetailComponent', () => {
     expect(component.polling).toBe(false);
     expect(fixture.nativeElement.querySelector('.rejection-alert')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain(
-      'El monto de la transacción supera el límite permitido de 2000.'
+      'The transaction amount exceeds the allowed limit of 2000.'
     );
   });
 
@@ -107,9 +103,9 @@ describe('TransactionDetailComponent', () => {
 
     expect(component.notFound).toBe(true);
     expect(component.transaction).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Transacción no encontrada');
+    expect(fixture.nativeElement.textContent).toContain('Transaction not found');
     expect(fixture.nativeElement.textContent).toContain(
-      'No existe una transacción con el identificador indicado.'
+      'No transaction exists with the provided identifier.'
     );
   });
 
@@ -126,8 +122,8 @@ describe('TransactionDetailComponent', () => {
 
     expect(component.notFound).toBe(false);
     expect(component.errorMessage).toBe(
-      'El servicio no está disponible en este momento. Inténtalo de nuevo más tarde.'
+      'The service is unavailable right now. Please try again later.'
     );
-    expect(fixture.nativeElement.textContent).toContain('No se pudo cargar la transacción');
+    expect(fixture.nativeElement.textContent).toContain('Could not load transaction');
   });
 });

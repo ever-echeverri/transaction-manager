@@ -1,36 +1,37 @@
-# TransactionManager — Interfaz web
+# TransactionManager — Web UI
 
-Aplicación Angular 22 (standalone, Angular Material, SCSS) para operar TransactionManager contra la API local de `TransactionService.Api`. Consume únicamente la API HTTP: nunca Kafka, la base de datos ni servicios de infraestructura.
+Angular 22 app (standalone, Angular Material, SCSS) for operating TransactionManager through the local `TransactionService.Api`. It only calls the HTTP API: never Kafka, the database or infrastructure services.
 
-## Comandos
+## Commands
 
 ```bash
 cd frontend
 npm install
-npm start          # http://localhost:4200 con proxy /api -> http://localhost:5268
-npm run build      # compilación de producción
-npm test           # pruebas unitarias (vitest, sin modo watch)
+npm start          # http://localhost:4200 with proxy /api -> http://localhost:5268
+npm run build      # production build
+npm test           # unit tests (Vitest, no watch mode)
 ```
 
-Requisitos: Node `^22.22.3 || ^24.15.0 || ^26.0.0` y la API local disponible en `http://localhost:5268` para usar la aplicación en desarrollo.
+Requirements: Node `^22.22.3 || ^24.15.0 || ^26.0.0` and the local API on `http://localhost:5268`.
 
-## Pantallas
+## Screens
 
-| Ruta | Descripción |
+| Route | Description |
 |---|---|
-| `/transactions` (ruta inicial) | Resumen de conteos y monto total, búsqueda con retardo de 300 ms (Enter o lupa fuerza la búsqueda), filtro por estado, orden por cabeceras, paginación de servidor (10 por defecto; 10, 25, 50 y 100), refresco automático cada 5 s mientras haya transacciones pendientes, estados de carga, vacío y error. |
-| `/transactions/new` | Formulario para registrar una transacción: cuentas origen y destino (identificador único), tipo de transferencia (Interna o Externa) y monto mayor que cero; la ayuda indica los límites de cada tipo. Al guardar navega al detalle. |
-| `/transactions/:id` | Detalle con estado, cuentas, tipo, monto, fechas, motivo de rechazo destacado y línea de tiempo del ciclo (Registrada → En validación antifraude → Aprobada o Rechazada). Si está pendiente, consulta el estado cada 4 s. Estado 404 claro. |
+| `/transactions` (default) | Summary counts and approved/rejected amounts, 300 ms debounced search (Enter or icon forces search), status filter, column sorting, server-side pagination (10 by default; 10, 25, 50 and 100), auto-refresh every 5 s while transactions are pending, loading/empty/error states. |
+| `/transactions/new` | Transaction form: source/target accounts (unique identifiers), transfer type (Internal or External with their limits shown), and amount greater than zero. |
+| `/transactions/:id` | Detail view with status, accounts, type, amount, dates, rejection reason, lifecycle timeline and automatic polling while pending. |
 
-## Organización
+## Organization
 
-- `src/app/core`: constantes de paginación, traducción de errores HTTP y etiquetas del paginador.
-- `src/app/shared`: componentes y validadores reutilizables sin dominio.
-- `src/app/features/transactions`: modelo, acceso a datos (`data-access/`), utilidades de formato/etiquetas, componentes y páginas; rutas propias con carga diferida.
-- `src/environments`: `apiUrl` (`/api` en ambos ambientes); `proxy.conf.json` redirige `/api` a la API local.
+- `src/app/core`: pagination constants, HTTP error mapping and English paginator labels.
+- `src/app/shared`: reusable components and validators without domain logic.
+- `src/app/features/transactions`: models, data access (`data-access/`), formatting utilities, components and pages; lazy-loaded feature routes.
+- `src/environments`: `apiUrl` (`/api` in both environments); `proxy.conf.json` forwards `/api` to the local API.
 
-## Presentación
+## Presentation
 
-- Fechas: la API entrega ISO UTC y la interfaz las muestra con `DatePipe` y locale `es-CO`.
-- Montos: `currency:'COP'` con locale `es-CO`; la API recibe números.
-- Errores: ProblemDetails se traducen a mensajes claros en español; nunca se muestran detalles técnicos de infraestructura.
+- Dates: API returns ISO UTC; the UI displays them with `DatePipe` and English locale (`en-US`).
+- Amounts: `currency:'COP'` with `en-US` locale; the API receives numbers.
+- Errors: ProblemDetails are mapped to clear English messages; infrastructure details are never shown.
+- All UI text, validation messages, labels and tests are in English.

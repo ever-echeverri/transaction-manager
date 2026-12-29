@@ -9,14 +9,14 @@ import {
 } from './transaction-labels';
 
 describe('transaction labels and formatting utilities', () => {
-  it('maps transfer types and statuses to Spanish labels', () => {
-    expect(transferTypeLabel('Internal')).toBe('Interna');
-    expect(transferTypeLabel('External')).toBe('Externa');
+  it('maps transfer types and statuses to English labels', () => {
+    expect(transferTypeLabel('Internal')).toBe('Internal');
+    expect(transferTypeLabel('External')).toBe('External');
     expect(transferTypeLabel(undefined)).toBe('—');
 
-    expect(transactionStatusLabel('Pending')).toBe('Pendiente');
-    expect(transactionStatusLabel('Approved')).toBe('Aprobada');
-    expect(transactionStatusLabel('Rejected')).toBe('Rechazada');
+    expect(transactionStatusLabel('Pending')).toBe('Pending');
+    expect(transactionStatusLabel('Approved')).toBe('Approved');
+    expect(transactionStatusLabel('Rejected')).toBe('Rejected');
     expect(transactionStatusLabel(null)).toBe('—');
   });
 
@@ -35,20 +35,20 @@ describe('transaction labels and formatting utilities', () => {
 
   it('translates known antifraud rejection reasons', () => {
     expect(describeRejectionReason('Transaction amount cannot exceed: 2000')).toBe(
-      'El monto de la transacción supera el límite permitido de 2000.'
+      'The transaction amount exceeds the allowed limit of 2000.'
     );
     expect(describeRejectionReason('Total transactions for the day cannot exceed 20000')).toBe(
-      'El total de transacciones del día supera el límite permitido de 20000.'
+      'The daily transaction total exceeds the allowed limit of 20000.'
     );
     expect(
       describeRejectionReason(
         'Transaction amount cannot exceed: 2000, Total transactions for the day cannot exceed 20000'
       )
     ).toBe(
-      'El monto de la transacción supera el límite permitido de 2000. El total de transacciones del día supera el límite permitido de 20000.'
+      'The transaction amount exceeds the allowed limit of 2000. The daily transaction total exceeds the allowed limit of 20000.'
     );
-    expect(describeRejectionReason('Otro motivo')).toBe('Otro motivo');
-    expect(describeRejectionReason(null)).toBe('Sin motivo registrado');
+    expect(describeRejectionReason('Other reason')).toBe('Other reason');
+    expect(describeRejectionReason(null)).toBe('No reason recorded');
   });
 
   it('builds a timeline with validation in progress for pending transactions', () => {
@@ -60,7 +60,7 @@ describe('transaction labels and formatting utilities', () => {
     });
 
     expect(steps.map((step) => step.state)).toEqual(['done', 'current', 'pending']);
-    expect(steps[1].label).toBe('En validación antifraude');
+    expect(steps[1].label).toBe('Under anti-fraud review');
     expect(steps[0].timestamp).toBe('2026-12-22T15:00:00Z');
   });
 
@@ -72,7 +72,7 @@ describe('transaction labels and formatting utilities', () => {
       updatedAtUtc: '2026-12-22T15:00:05Z'
     });
     expect(approved.map((step) => step.state)).toEqual(['done', 'done', 'done']);
-    expect(approved[2].label).toBe('Aprobada');
+    expect(approved[2].label).toBe('Approved');
     expect(approved[2].timestamp).toBe('2026-12-22T15:00:05Z');
 
     const rejected = buildTransactionTimeline({
@@ -82,7 +82,7 @@ describe('transaction labels and formatting utilities', () => {
       updatedAtUtc: '2026-12-22T15:00:05Z'
     });
     expect(rejected.map((step) => step.state)).toEqual(['done', 'done', 'rejected']);
-    expect(rejected[2].label).toBe('Rechazada');
+    expect(rejected[2].label).toBe('Rejected');
   });
 
   it('accepts only whitelisted sort fields', () => {
@@ -93,6 +93,6 @@ describe('transaction labels and formatting utilities', () => {
   });
 
   it('keeps the API enum values as string literals', () => {
-    expect(transferTypeLabel('Internal')).toBe('Interna');
+    expect(transferTypeLabel('Internal')).toBe('Internal');
   });
 });

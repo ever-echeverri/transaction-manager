@@ -42,7 +42,7 @@ public sealed class ExceptionHandlingMiddleware
             await WriteProblemAsync(
                 context,
                 StatusCodes.Status400BadRequest,
-                "Datos de entrada inválidos",
+                "Invalid input data",
                 detail,
                 errors
             );
@@ -52,7 +52,7 @@ public sealed class ExceptionHandlingMiddleware
             await WriteProblemAsync(
                 context,
                 StatusCodes.Status404NotFound,
-                "Transacción no encontrada",
+                "Transaction not found",
                 exception.Message
             );
         }
@@ -61,7 +61,7 @@ public sealed class ExceptionHandlingMiddleware
             await WriteProblemAsync(
                 context,
                 StatusCodes.Status400BadRequest,
-                "Transacción inválida",
+                "Invalid transaction",
                 exception.Message
             );
         }
@@ -70,8 +70,8 @@ public sealed class ExceptionHandlingMiddleware
             await WriteProblemAsync(
                 context,
                 StatusCodes.Status400BadRequest,
-                "Solicitud inválida",
-                "El cuerpo o los parámetros de la solicitud no son válidos."
+                "Invalid request",
+                "The request body or parameters are not valid."
             );
         }
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
@@ -84,8 +84,8 @@ public sealed class ExceptionHandlingMiddleware
             await WriteProblemAsync(
                 context,
                 StatusCodes.Status500InternalServerError,
-                "Error interno",
-                "Ha ocurrido un error interno."
+                "Internal error",
+                "An internal error occurred."
             );
         }
     }

@@ -4,14 +4,14 @@ import { MatIconModule } from '@angular/material/icon';
 import { Transaction } from '../../data-access/transaction.model';
 import { TransactionTimelineStep, buildTransactionTimeline } from '../../utils/transaction-labels';
 
-/** Línea de tiempo del ciclo de vida de una transacción. */
+/** Timeline of a transaction lifecycle. */
 @Component({
   selector: 'app-transaction-timeline',
   standalone: true,
   imports: [DatePipe, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ol class="timeline" aria-label="Ciclo de la transacción">
+    <ol class="timeline" aria-label="Transaction lifecycle">
       @for (step of steps(); track step.key; let last = $last) {
         <li class="timeline__step" [class]="'timeline__step--' + step.state">
           <div class="timeline__marker" aria-hidden="true">
@@ -24,7 +24,7 @@ import { TransactionTimelineStep, buildTransactionTimeline } from '../../utils/t
             <span class="timeline__label">{{ step.label }}</span>
             <span class="timeline__description">{{ step.description }}</span>
             @if (step.timestamp) {
-              <span class="timeline__time">{{ step.timestamp | date: 'dd/MM/yyyy, HH:mm:ss' }}</span>
+              <span class="timeline__time">{{ step.timestamp | date: 'MM/dd/yyyy, HH:mm:ss' }}</span>
             }
           </div>
         </li>

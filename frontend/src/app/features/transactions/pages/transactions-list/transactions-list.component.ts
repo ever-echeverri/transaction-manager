@@ -116,8 +116,8 @@ export class TransactionsListComponent implements OnInit {
   lastUpdatedAt: Date | null = null;
 
   /**
-   * Acciones de búsqueda: las de tecleo esperan 300 ms y las inmediatas (Enter, lupa,
-   * limpiar filtros) cancelan cualquier espera pendiente gracias a switchMap.
+   * Search actions: typing waits 300 ms and immediate actions (Enter, search icon,
+   * clear filters) cancel any pending wait via switchMap.
    */
   private readonly searchActions$ = new Subject<{ value: string; immediate: boolean }>();
   private readonly reload$ = new Subject<{ silent: boolean }>();
@@ -237,13 +237,13 @@ export class TransactionsListComponent implements OnInit {
   }
 
   get emptyTitle(): string {
-    return this.hasActiveFilters ? 'Sin resultados' : 'Aún no hay transacciones';
+    return this.hasActiveFilters ? 'No results' : 'No transactions yet';
   }
 
   get emptyMessage(): string {
     return this.hasActiveFilters
-      ? 'No hay transacciones que coincidan con la búsqueda o el estado seleccionado.'
-      : 'Registra la primera transacción para comenzar el seguimiento de su validación antifraude.';
+      ? 'No transactions match the search or selected status.'
+      : 'Register the first transaction to start tracking its anti-fraud validation.';
   }
 
   abbreviateAccount(value: string | null | undefined): string {
@@ -328,9 +328,9 @@ export class TransactionsListComponent implements OnInit {
       this.summary = summary;
     }
     this.lastUpdatedAt = new Date();
-    // El resumen cuenta los pendientes de todas las páginas; la página visible es respaldo
-    // por si el resumen no está disponible. Solo se confía en la respuesta actual del resumen
-    // para no mantener el refresco activo con un valor obsoleto tras un fallo.
+    // The summary counts pending transactions across all pages; the visible page is a fallback
+    // when the summary is unavailable. Only the current summary response is trusted so a stale
+    // value after a failure does not keep auto-refresh active.
     this.hasPending =
       (summary?.pendingCount ?? 0) > 0 ||
       this.transactions.some((transaction) => transaction.status === 'Pending');

@@ -3,7 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TransactionStatus } from '../../data-access/transaction.model';
 import { transactionStatusLabel } from '../../utils/transaction-labels';
 
-/** Indicador visual del estado de una transacción. */
+/** Visual indicator for a transaction status. */
 @Component({
   selector: 'app-transaction-status-chip',
   standalone: true,

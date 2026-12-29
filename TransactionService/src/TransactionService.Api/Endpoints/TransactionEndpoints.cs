@@ -17,27 +17,27 @@ public static class TransactionEndpoints
         group
             .MapPost("", CreateTransactionAsync)
             .WithName("CreateTransaction")
-            .WithSummary("Registra una transacción financiera")
+            .WithSummary("Registers a financial transaction")
             .Produces<TransactionDto>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group
             .MapGet("/summary", GetSummaryAsync)
             .WithName("GetTransactionSummary")
-            .WithSummary("Resumen de transacciones por estado y monto total")
+            .WithSummary("Transaction summary by status and amounts")
             .Produces<TransactionSummaryDto>();
 
         group
             .MapGet("/{id:guid}", GetTransactionByIdAsync)
             .WithName("GetTransactionById")
-            .WithSummary("Obtiene una transacción por identificador")
+            .WithSummary("Gets a transaction by identifier")
             .Produces<TransactionDto>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group
             .MapGet("", ListTransactionsAsync)
             .WithName("ListTransactions")
-            .WithSummary("Lista transacciones con búsqueda, filtro, orden y paginación")
+            .WithSummary("Lists transactions with search, filter, sorting and pagination")
             .Produces<ListTransactionsResult>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
     }
@@ -63,8 +63,8 @@ public static class TransactionEndpoints
         {
             return Results.Problem(
                 statusCode: StatusCodes.Status404NotFound,
-                title: "Transacción no encontrada",
-                detail: $"No existe una transacción con identificador '{id}'."
+                title: "Transaction not found",
+                detail: $"No transaction exists with identifier '{id}'."
             );
         }
 
@@ -92,8 +92,8 @@ public static class TransactionEndpoints
             {
                 return Results.Problem(
                     statusCode: StatusCodes.Status400BadRequest,
-                    title: "Filtro de estado inválido",
-                    detail: $"El estado '{status}' no es válido. Valores permitidos: Pending, Approved, Rejected."
+                    title: "Invalid status filter",
+                    detail: $"Status '{status}' is not valid. Allowed values: Pending, Approved, Rejected."
                 );
             }
 

@@ -3,24 +3,24 @@ import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { TransactionsSummary } from '../../data-access/transaction.model';
 
-/** Tarjetas de resumen del listado de transacciones. */
+/** Summary cards for the transaction list. */
 @Component({
   selector: 'app-transaction-summary',
   standalone: true,
   imports: [DecimalPipe, CurrencyPipe, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="summary" aria-label="Resumen de transacciones">
+    <section class="summary" aria-label="Transaction summary">
       <article class="summary-card summary-card--total">
         <span class="summary-card__icon"><mat-icon aria-hidden="true">receipt_long</mat-icon></span>
         <div class="summary-card__body">
           <span class="summary-card__label">Total</span>
           @if (summary(); as s) {
             <strong class="summary-card__value">{{ s.totalCount | number }}</strong>
-            <span class="summary-card__hint">transacciones registradas</span>
+            <span class="summary-card__hint">registered transactions</span>
           } @else {
             <strong class="summary-card__value">—</strong>
-            <span class="summary-card__hint">transacciones registradas</span>
+            <span class="summary-card__hint">registered transactions</span>
           }
         </div>
       </article>
@@ -28,47 +28,47 @@ import { TransactionsSummary } from '../../data-access/transaction.model';
       <article class="summary-card summary-card--pending">
         <span class="summary-card__icon"><mat-icon aria-hidden="true">hourglass_top</mat-icon></span>
         <div class="summary-card__body">
-          <span class="summary-card__label">Pendientes</span>
+          <span class="summary-card__label">Pending</span>
           <strong class="summary-card__value">{{ summary()?.pendingCount ?? '—' }}</strong>
-          <span class="summary-card__hint">en validación antifraude</span>
+          <span class="summary-card__hint">under anti-fraud review</span>
         </div>
       </article>
 
       <article class="summary-card summary-card--approved">
         <span class="summary-card__icon"><mat-icon aria-hidden="true">check_circle</mat-icon></span>
         <div class="summary-card__body">
-          <span class="summary-card__label">Aprobadas</span>
+          <span class="summary-card__label">Approved</span>
           <strong class="summary-card__value">{{ summary()?.approvedCount ?? '—' }}</strong>
-          <span class="summary-card__hint">sin alertas</span>
+          <span class="summary-card__hint">no alerts</span>
         </div>
       </article>
 
       <article class="summary-card summary-card--rejected">
         <span class="summary-card__icon"><mat-icon aria-hidden="true">cancel</mat-icon></span>
         <div class="summary-card__body">
-          <span class="summary-card__label">Rechazadas</span>
+          <span class="summary-card__label">Rejected</span>
           <strong class="summary-card__value">{{ summary()?.rejectedCount ?? '—' }}</strong>
-          <span class="summary-card__hint">con motivo registrado</span>
+          <span class="summary-card__hint">with recorded reason</span>
         </div>
       </article>
 
       <article class="summary-card summary-card--amount">
         <span class="summary-card__icon"><mat-icon aria-hidden="true">payments</mat-icon></span>
         <div class="summary-card__body">
-          <span class="summary-card__label">Monto aprobado</span>
+          <span class="summary-card__label">Approved amount</span>
           @if (summary(); as s) {
             <strong class="summary-card__value summary-card__value--amount">
               {{ s.approvedAmount | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}
             </strong>
             <span class="summary-card__hint">
-              solo transacciones aprobadas
+              approved transactions only
               @if (s.rejectedAmount > 0) {
-                · rechazado: {{ s.rejectedAmount | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}
+                · rejected: {{ s.rejectedAmount | currency: 'COP' : 'symbol-narrow' : '1.0-2' }}
               }
             </span>
           } @else {
             <strong class="summary-card__value summary-card__value--amount">—</strong>
-            <span class="summary-card__hint">solo transacciones aprobadas</span>
+            <span class="summary-card__hint">approved transactions only</span>
           }
         </div>
       </article>

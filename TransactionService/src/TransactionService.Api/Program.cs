@@ -17,7 +17,7 @@ builder.Services.AddSwaggerGen(options =>
         {
             Title = "TransactionService API",
             Version = "v1",
-            Description = "API para registrar, consultar y listar transacciones financieras.",
+            Description = "API to register, query and list financial transactions.",
         }
     );
 });

@@ -6,62 +6,61 @@ function problem(status: number, body: unknown): HttpErrorResponse {
 }
 
 describe('mapHttpError', () => {
-  it('maps a connection failure (status 0) to a clear Spanish message', () => {
+  it('maps connection errors to a clear message', () => {
     const message = mapHttpError(new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' }));
     expect(message).toBe(
-      'No se pudo conectar con el servicio. Verifica que la aplicación esté disponible e inténtalo de nuevo.'
+      'Could not connect to the service. Check that the application is available and try again.'
     );
   });
 
-  it('uses a specific message for 404 when provided', () => {
+  it('maps 404 responses with custom and generic messages', () => {
     const error = problem(404, { title: 'Not Found' });
     expect(mapHttpError(error, { notFoundMessage: transactionNotFoundMessage() })).toBe(
-      'No existe una transacción con el identificador indicado.'
+      'No transaction exists with the provided identifier.'
     );
-    expect(mapHttpError(error)).toBe('No se encontró la información solicitada.');
+    expect(mapHttpError(error)).toBe('The requested information was not found.');
     expect(isNotFoundHttpError(error)).toBe(true);
   });
 
   it('translates ProblemDetails validation errors from fields', () => {
     const error = problem(400, {
-      title: 'Validation failed',
-      status: 400,
+      title: 'Invalid input data',
       errors: {
-        amount: ['Amount must be greater than 0'],
-        targetAccountId: ['Target account must be different from source account'],
-        sourceAccountId: ['Source account must be a valid GUID']
+        amount: ['Transaction amount must be greater than zero.'],
+        sourceAccountId: ['Source account ID cannot be empty.']
       }
     });
 
     const message = mapHttpError(error);
-    expect(message).toContain('El monto debe ser mayor que cero.');
-    expect(message).toContain('La cuenta origen y la cuenta destino deben ser diferentes.');
-    expect(message).toContain('La cuenta debe ser un identificador válido.');
+    expect(message).toContain('Amount must be greater than zero.');
+    expect(message).toContain('The source account field is required.');
   });
 
-  it('translates a detail message for 400 and avoids technical content', () => {
+  it('translates validation errors from detail without exposing infrastructure', () => {
     expect(mapHttpError(problem(400, { detail: 'Amount must be greater than 0' }))).toBe(
-      'El monto debe ser mayor que cero.'
+      'Amount must be greater than zero.'
     );
     expect(mapHttpError(problem(400, { detail: 'Npgsql exception at localhost:5435' }))).toBe(
-      'Los datos ingresados no son válidos. Revisa la información e inténtalo de nuevo.'
+      'The submitted data is not valid. Review the information and try again.'
     );
   });
 
-  it('returns a generic validation message for empty 400 bodies', () => {
+  it('returns a generic validation message when there is no detail', () => {
     expect(mapHttpError(problem(400, null))).toBe(
-      'Los datos ingresados no son válidos. Revisa la información e inténtalo de nuevo.'
+      'The submitted data is not valid. Review the information and try again.'
     );
   });
 
-  it('never exposes infrastructure details for 500 responses', () => {
+  it('hides server details on 500 responses', () => {
     const message = mapHttpError(
       problem(500, { detail: 'Kafka broker localhost:9092 connection refused', title: 'Internal' })
     );
-    expect(message).toBe('El servicio no está disponible en este momento. Inténtalo de nuevo más tarde.');
+    expect(message).toBe('The service is unavailable right now. Please try again later.');
   });
 
   it('returns a generic message for non-HTTP errors', () => {
-    expect(mapHttpError(new Error('boom'))).toBe('No se pudo completar la solicitud. Inténtalo de nuevo.');
+    expect(mapHttpError(new Error('boom'))).toBe(
+      'The request could not be completed. Please try again.'
+    );
   });
 });

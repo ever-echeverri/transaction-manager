@@ -137,7 +137,7 @@ export class TransactionDetailComponent implements OnInit, OnDestroy {
             this.cdr.markForCheck();
             return;
           }
-          this.snackBar.open(mapHttpError(error), 'Cerrar', {
+          this.snackBar.open(mapHttpError(error), 'Close', {
             duration: 6000,
             panelClass: ['tm-snack-error']
           });

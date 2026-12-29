@@ -1,18 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-const FALLBACK_MESSAGE = 'No se pudo completar la solicitud. Inténtalo de nuevo.';
+const FALLBACK_MESSAGE = 'The request could not be completed. Please try again.';
 const CONNECTION_MESSAGE =
-  'No se pudo conectar con el servicio. Verifica que la aplicación esté disponible e inténtalo de nuevo.';
-const SERVER_MESSAGE = 'El servicio no está disponible en este momento. Inténtalo de nuevo más tarde.';
-const VALIDATION_FALLBACK = 'Los datos ingresados no son válidos. Revisa la información e inténtalo de nuevo.';
-const NOT_FOUND_MESSAGE = 'No se encontró la información solicitada.';
-const NOT_FOUND_TRANSACTION = 'No existe una transacción con el identificador indicado.';
+  'Could not connect to the service. Check that the application is available and try again.';
+const SERVER_MESSAGE = 'The service is unavailable right now. Please try again later.';
+const VALIDATION_FALLBACK =
+  'The submitted data is not valid. Review the information and try again.';
+const NOT_FOUND_MESSAGE = 'The requested information was not found.';
+const NOT_FOUND_TRANSACTION = 'No transaction exists with the provided identifier.';
 
 const FIELD_LABELS: Record<string, string> = {
-  sourceAccountId: 'la cuenta origen',
-  targetAccountId: 'la cuenta destino',
-  amount: 'el monto',
-  transferType: 'el tipo de transferencia'
+  sourceAccountId: 'source account',
+  targetAccountId: 'target account',
+  amount: 'amount',
+  transferType: 'transfer type'
 };
 
 const TECHNICAL_PATTERN =
@@ -22,32 +23,32 @@ function translateBackendMessage(message: string, fieldKey?: string): string {
   const raw = message.trim();
   if (raw) {
     if (/greater than 0|greater than zero|must be positive|mayor que/i.test(raw)) {
-      return 'El monto debe ser mayor que cero.';
+      return 'Amount must be greater than zero.';
     }
     if (/amount/i.test(raw) && /(exceed|limit|maximum|max)/i.test(raw)) {
-      return 'El monto supera el límite permitido.';
+      return 'Amount exceeds the allowed limit.';
     }
-    if (/(different|distinct|same|equal|equal)/i.test(raw) && /account/i.test(raw)) {
-      return 'La cuenta origen y la cuenta destino deben ser diferentes.';
+    if (/(different|distinct|same|equal)/i.test(raw) && /account/i.test(raw)) {
+      return 'Source and target accounts must be different.';
     }
     if (/(valid )?guid|uuid|format/i.test(raw) && /account/i.test(raw)) {
-      return 'La cuenta debe ser un identificador válido.';
+      return 'Account must be a valid identifier.';
     }
     if (/empty|required|obligator/i.test(raw) || /must not be empty/i.test(raw)) {
       const label = fieldKey ? FIELD_LABELS[fieldKey] : undefined;
       return label
-        ? `El campo ${label} es obligatorio.`
-        : 'Hay campos obligatorios sin diligenciar.';
+        ? `The ${label} field is required.`
+        : 'Required fields are missing.';
     }
     if (/transfer.?type/i.test(raw)) {
-      return 'El tipo de transferencia seleccionado no es válido.';
+      return 'The selected transfer type is not valid.';
     }
     if (!TECHNICAL_PATTERN.test(raw)) {
       return raw;
     }
   }
   if (fieldKey && FIELD_LABELS[fieldKey]) {
-    return `Revisa el dato ingresado en ${FIELD_LABELS[fieldKey]}.`;
+    return `Check the value entered for the ${FIELD_LABELS[fieldKey]}.`;
   }
   return VALIDATION_FALLBACK;
 }
@@ -88,13 +89,13 @@ function extractValidationMessages(error: HttpErrorResponse): string[] {
 }
 
 export interface MapHttpErrorOptions {
-  /** Mensaje claro para 404. Si no se envía, se usa uno genérico. */
+  /** Clear message for 404. If omitted, a generic message is used. */
   notFoundMessage?: string;
 }
 
 /**
- * Traduce un error de la API a un mensaje en español apto para la interfaz.
- * Nunca expone detalles de infraestructura ni mensajes internos del servidor.
+ * Maps an API error to a user-friendly English message.
+ * Never exposes infrastructure details or internal server messages.
  */
 export function mapHttpError(error: unknown, options?: MapHttpErrorOptions): string {
   if (!(error instanceof HttpErrorResponse)) {
@@ -120,11 +121,11 @@ export function mapHttpError(error: unknown, options?: MapHttpErrorOptions): str
   }
 
   if (status === 401 || status === 403) {
-    return 'No tienes permiso para realizar esta acción.';
+    return 'You do not have permission to perform this action.';
   }
 
   if (status === 409) {
-    return 'La operación no se pudo completar por un conflicto con la información actual.';
+    return 'The operation could not be completed due to a conflict with the current information.';
   }
 
   if (status >= 500) {
@@ -134,7 +135,7 @@ export function mapHttpError(error: unknown, options?: MapHttpErrorOptions): str
   return FALLBACK_MESSAGE;
 }
 
-/** Indica si el error corresponde a una respuesta 404. */
+/** Indicates whether the error is a 404 HTTP response. */
 export function isNotFoundHttpError(error: unknown): boolean {
   return error instanceof HttpErrorResponse && error.status === 404;
 }

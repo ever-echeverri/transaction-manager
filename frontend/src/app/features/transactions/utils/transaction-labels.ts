@@ -6,26 +6,26 @@ export interface SelectOption<T> {
 }
 
 export const TRANSFER_TYPE_LABELS: Record<TransferType, string> = {
-  Internal: 'Interna',
-  External: 'Externa'
+  Internal: 'Internal',
+  External: 'External'
 };
 
 export const TRANSACTION_STATUS_LABELS: Record<TransactionStatus, string> = {
-  Pending: 'Pendiente',
-  Approved: 'Aprobada',
-  Rejected: 'Rechazada'
+  Pending: 'Pending',
+  Approved: 'Approved',
+  Rejected: 'Rejected'
 };
 
 export const TRANSFER_TYPE_OPTIONS: readonly SelectOption<TransferType>[] = [
-  { value: 'Internal', label: 'Interna' },
-  { value: 'External', label: 'Externa' }
+  { value: 'Internal', label: 'Internal' },
+  { value: 'External', label: 'External' }
 ];
 
 export const STATUS_FILTER_OPTIONS: readonly SelectOption<TransactionStatus | ''>[] = [
-  { value: '', label: 'Todos los estados' },
-  { value: 'Pending', label: 'Pendientes' },
-  { value: 'Approved', label: 'Aprobadas' },
-  { value: 'Rejected', label: 'Rechazadas' }
+  { value: '', label: 'All statuses' },
+  { value: 'Pending', label: 'Pending' },
+  { value: 'Approved', label: 'Approved' },
+  { value: 'Rejected', label: 'Rejected' }
 ];
 
 export function transferTypeLabel(type: TransferType | string | null | undefined): string {
@@ -43,8 +43,7 @@ export function transactionStatusLabel(status: TransactionStatus | string | null
 }
 
 /**
- * Abrevia un identificador de cuenta largo para mostrarlo en tablas:
- * conserva los primeros 8 y los últimos 4 caracteres.
+ * Abbreviates a long account identifier for tables: keeps the first 8 and last 4 characters.
  */
 export function abbreviateAccountId(value: string | null | undefined): string {
   const id = (value ?? '').trim();
@@ -57,7 +56,7 @@ export function abbreviateAccountId(value: string | null | undefined): string {
   return `${id.slice(0, 8)}…${id.slice(-4)}`;
 }
 
-/** Recorta un texto largo agregando elipsis; devuelve un guion si viene vacío. */
+/** Truncates a long text adding an ellipsis; returns a dash when empty. */
 export function truncateText(value: string | null | undefined, maxLength = 44): string {
   const text = (value ?? '').trim();
   if (!text) {
@@ -70,13 +69,13 @@ export function truncateText(value: string | null | undefined, maxLength = 44): 
 }
 
 /**
- * Traduce al español los motivos de rechazo conocidos de la validación antifraude.
- * Si no reconoce el texto, lo devuelve tal cual; si no hay motivo, indica que no se registró.
+ * Translates known anti-fraud rejection reasons into English UX messages.
+ * If the text is unknown, it is returned as-is; if no reason exists, indicates none.
  */
 export function describeRejectionReason(reason: string | null | undefined): string {
   const raw = (reason ?? '').trim();
   if (!raw) {
-    return 'Sin motivo registrado';
+    return 'No reason recorded';
   }
 
   const parts = raw
@@ -87,11 +86,11 @@ export function describeRejectionReason(reason: string | null | undefined): stri
   const translated = parts.map((part) => {
     const amountMatch = /^Transaction amount cannot exceed:\s*(.+)$/i.exec(part);
     if (amountMatch) {
-      return `El monto de la transacción supera el límite permitido de ${amountMatch[1].trim()}.`;
+      return `The transaction amount exceeds the allowed limit of ${amountMatch[1].trim()}.`;
     }
     const dailyMatch = /^Total transactions for the day cannot exceed\s+(.+)$/i.exec(part);
     if (dailyMatch) {
-      return `El total de transacciones del día supera el límite permitido de ${dailyMatch[1].trim()}.`;
+      return `The daily transaction total exceeds the allowed limit of ${dailyMatch[1].trim()}.`;
     }
     return part;
   });
@@ -109,14 +108,14 @@ export interface TransactionTimelineStep {
   timestamp: string | null;
 }
 
-/** Construye el ciclo visual de una transacción a partir de su estado. */
+/** Builds the visual lifecycle for a transaction from its status. */
 export function buildTransactionTimeline(
   transaction: Pick<Transaction, 'status' | 'occurredAtUtc' | 'createdAtUtc' | 'updatedAtUtc'>
 ): TransactionTimelineStep[] {
   const registered: TransactionTimelineStep = {
     key: 'registered',
-    label: 'Registrada',
-    description: 'La transacción fue registrada y quedó en espera de validación.',
+    label: 'Registered',
+    description: 'The transaction was registered and is waiting for validation.',
     state: 'done',
     timestamp: transaction.occurredAtUtc || transaction.createdAtUtc
   };
@@ -126,15 +125,15 @@ export function buildTransactionTimeline(
       registered,
       {
         key: 'validation',
-        label: 'En validación antifraude',
-        description: 'Estamos revisando la operación con las reglas antifraude.',
+        label: 'Under anti-fraud review',
+        description: 'We are checking the transaction against the anti-fraud rules.',
         state: 'current',
         timestamp: null
       },
       {
         key: 'result',
-        label: 'Aprobada o rechazada',
-        description: 'El resultado aparecerá aquí automáticamente.',
+        label: 'Approved or rejected',
+        description: 'The result will appear here automatically.',
         state: 'pending',
         timestamp: null
       }
@@ -146,17 +145,17 @@ export function buildTransactionTimeline(
     registered,
     {
       key: 'validation',
-      label: 'En validación antifraude',
-      description: 'La validación antifraude finalizó.',
+      label: 'Under anti-fraud review',
+      description: 'Anti-fraud validation finished.',
       state: 'done',
       timestamp: null
     },
     {
       key: 'result',
-      label: approved ? 'Aprobada' : 'Rechazada',
+      label: approved ? 'Approved' : 'Rejected',
       description: approved
-        ? 'La transacción superó la validación antifraude.'
-        : 'La transacción no superó la validación antifraude.',
+        ? 'The transaction passed anti-fraud validation.'
+        : 'The transaction did not pass anti-fraud validation.',
       state: approved ? 'done' : 'rejected',
       timestamp: transaction.updatedAtUtc
     }

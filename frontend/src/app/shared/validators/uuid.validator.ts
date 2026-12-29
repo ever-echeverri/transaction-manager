@@ -6,7 +6,7 @@ export function isValidUuid(value: string | null | undefined): boolean {
   return typeof value === 'string' && UUID_PATTERN.test(value.trim());
 }
 
-/** Valida que el control tenga formato de identificador único (UUID). */
+/** Validates that the control has a unique identifier (UUID) format. */
 export function uuidValidator(control: AbstractControl): ValidationErrors | null {
   const value = control.value;
   if (value === null || value === undefined || String(value).trim() === '') {

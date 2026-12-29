@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
-/** Estado vacío o de error reutilizable: icono, título, mensaje y acción opcional. */
+/** Reusable empty or error state: icon, title, message and optional action. */
 @Component({
   selector: 'app-empty-state',
   standalone: true,
