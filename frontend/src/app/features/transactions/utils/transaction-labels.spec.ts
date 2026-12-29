@@ -12,7 +12,6 @@ describe('transaction labels and formatting utilities', () => {
   it('maps transfer types and statuses to Spanish labels', () => {
     expect(transferTypeLabel('Internal')).toBe('Interna');
     expect(transferTypeLabel('External')).toBe('Externa');
-    expect(transferTypeLabel('Payment')).toBe('Pago');
     expect(transferTypeLabel(undefined)).toBe('—');
 
     expect(transactionStatusLabel('Pending')).toBe('Pendiente');

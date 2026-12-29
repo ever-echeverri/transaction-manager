@@ -18,7 +18,7 @@ public sealed class KafkaJsonSerializerOptionsTests
             TransactionId = Guid.Parse("44444444-4444-4444-4444-444444444444"),
             SourceAccountId = TransactionMother.DefaultSourceAccountId,
             TargetAccountId = TransactionMother.DefaultTargetAccountId,
-            TransferType = TransferType.Payment,
+            TransferType = TransferType.External,
             Amount = 1500.75m,
             Status = TransactionStatus.Pending,
             OccurredAtUtc = new DateTime(2026, 4, 20, 15, 0, 0, DateTimeKind.Utc),
@@ -32,7 +32,7 @@ public sealed class KafkaJsonSerializerOptionsTests
         document.RootElement.GetProperty("transactionId").GetGuid().Should().Be(createdEvent.TransactionId);
         document.RootElement.GetProperty("sourceAccountId").GetGuid().Should().Be(createdEvent.SourceAccountId);
         document.RootElement.GetProperty("targetAccountId").GetGuid().Should().Be(createdEvent.TargetAccountId);
-        document.RootElement.GetProperty("transferType").GetInt32().Should().Be((int)TransferType.Payment);
+        document.RootElement.GetProperty("transferType").GetInt32().Should().Be((int)TransferType.External);
         document.RootElement.GetProperty("amount").GetDecimal().Should().Be(1500.75m);
         document.RootElement.GetProperty("status").GetInt32().Should().Be((int)TransactionStatus.Pending);
         document.RootElement.GetProperty("occurredAtUtc").GetDateTime().Should().Be(createdEvent.OccurredAtUtc);

@@ -21,7 +21,7 @@ public sealed class ValidateTransactionCommandValidator
 
         RuleFor(x => x.TransferType)
             .IsInEnum()
-            .WithMessage("Transfer type must be Internal, External or Payment.");
+            .WithMessage("Transfer type must be Internal or External.");
 
         RuleFor(x => x.Status)
             .IsInEnum()

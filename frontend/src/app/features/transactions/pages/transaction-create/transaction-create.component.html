@@ -65,12 +65,14 @@
             <mat-option [value]="type.value">{{ type.label }}</mat-option>
           }
         </mat-select>
-        <mat-hint>Interna entre cuentas propias, externa a otra entidad o pago de un servicio.</mat-hint>
+        <mat-hint>
+          Interna: hasta 2.000 por transacción y 20.000 diarios. Externa: hasta 1.000 y 10.000 diarios.
+        </mat-hint>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
         <mat-label>Monto</mat-label>
-        <mat-icon matPrefix>payments</mat-icon>
+        <mat-icon matPrefix>attach_money</mat-icon>
         <input
           matInput
           type="number"

@@ -1,4 +1,4 @@
-export type TransferType = 'Internal' | 'External' | 'Payment';
+export type TransferType = 'Internal' | 'External';
 
 export type TransactionStatus = 'Pending' | 'Approved' | 'Rejected';
 

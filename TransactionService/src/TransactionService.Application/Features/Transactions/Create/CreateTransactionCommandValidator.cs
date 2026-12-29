@@ -20,6 +20,6 @@ public sealed class CreateTransactionCommandValidator : AbstractValidator<Create
 
         RuleFor(x => x.TransferType)
             .IsInEnum()
-            .WithMessage("Transfer type must be Internal, External or Payment.");
+            .WithMessage("Transfer type must be Internal or External.");
     }
 }

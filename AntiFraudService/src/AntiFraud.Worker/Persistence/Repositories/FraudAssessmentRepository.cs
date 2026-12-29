@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using AntiFraud.Worker.Domain.Entities.FraudAssessment;
+using AntiFraud.Worker.Domain.Entities.Transaction.Enums;
 using AntiFraud.Worker.Domain.Entities.Transaction.ValueObjects;
 using AntiFraud.Worker.Domain.Repositories;
 
@@ -30,6 +31,7 @@ public sealed class FraudAssessmentRepository : IFraudAssessmentRepository
 
     public async Task<decimal> GetDailyTotalAsync(
         Guid sourceAccountId,
+        TransferType transferType,
         DateTime dayStartUtc,
         DateTime dayEndUtc,
         CancellationToken cancellationToken = default
@@ -40,6 +42,7 @@ public sealed class FraudAssessmentRepository : IFraudAssessmentRepository
             .FraudAssessments.AsNoTracking()
             .Where(assessment =>
                 assessment.SourceAccountId == accountId
+                && assessment.TransferType == transferType
                 && assessment.OccurredAtUtc >= dayStartUtc
                 && assessment.OccurredAtUtc < dayEndUtc
             )

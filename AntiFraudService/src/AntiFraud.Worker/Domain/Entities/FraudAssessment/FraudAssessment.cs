@@ -8,6 +8,8 @@ public sealed class FraudAssessment
 
     public Transaction.ValueObjects.Amount Amount { get; private set; } = null!;
 
+    public Transaction.Enums.TransferType TransferType { get; private set; }
+
     public Transaction.Enums.TransactionStatus Status { get; private set; }
 
     public DateTime OccurredAtUtc { get; private set; }
@@ -22,6 +24,7 @@ public sealed class FraudAssessment
         Guid transactionId,
         Guid sourceAccountId,
         decimal amount,
+        Transaction.Enums.TransferType transferType,
         Transaction.Enums.TransactionStatus status,
         DateTime occurredAtUtc,
         DateTime evaluatedAtUtc,
@@ -30,6 +33,9 @@ public sealed class FraudAssessment
     {
         if (transactionId == Guid.Empty)
             throw new SharedKernel.DomainException("Transaction ID cannot be empty.");
+
+        if (!Enum.IsDefined(transferType))
+            throw new SharedKernel.DomainException("Transfer type is not valid.");
 
         if (status is not (Transaction.Enums.TransactionStatus.Approved or Transaction.Enums.TransactionStatus.Rejected))
             throw new SharedKernel.DomainException(
@@ -52,6 +58,7 @@ public sealed class FraudAssessment
                 "Source"
             ),
             Amount = Transaction.ValueObjects.Amount.Create(amount),
+            TransferType = transferType,
             Status = status,
             OccurredAtUtc = ToUtc(occurredAtUtc),
             EvaluatedAtUtc = ToUtc(evaluatedAtUtc),

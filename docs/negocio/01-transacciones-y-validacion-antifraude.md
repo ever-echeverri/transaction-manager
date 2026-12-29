@@ -25,16 +25,23 @@ El producto es una aplicación de demostración: no tiene autenticación, roles 
 
 - La cuenta origen y la cuenta destino son identificadores obligatorios y no pueden estar vacíos.
 - El monto debe ser mayor que cero.
-- El tipo de transferencia es uno de: **Internal**, **External** o **Payment**.
+- El tipo de transferencia es uno de: **Internal** o **External**.
 - Una transacción válida siempre nace **Pendiente**; el estado inicial no se puede elegir.
 
 ### Validación antifraude
 
-- **Límite individual**: si el monto es mayor que **2000**, se rechaza con el motivo `Transaction amount cannot exceed: 2000`.
-- **Límite diario**: si la suma de los montos ya evaluados para la misma cuenta origen durante el día UTC actual, más el monto nuevo, es mayor que **20000**, se rechaza con el motivo `Total transactions for the day cannot exceed 20000`.
+Los límites dependen del tipo de transferencia y son inclusivos:
+
+| Tipo | Límite por transacción | Límite diario UTC (misma cuenta origen + tipo) |
+|---|---|---|
+| **Internal** | `2000` | `20000` |
+| **External** | `1000` | `10000` |
+
+- **Límite individual**: si el monto supera el límite del tipo, se rechaza con el motivo `Transaction amount cannot exceed: <límite>` (`2000` para internas, `1000` para externas).
+- **Límite diario**: si la suma de los montos ya evaluados para la misma cuenta origen y el mismo tipo durante el día UTC actual, más el monto nuevo, supera el límite diario del tipo, se rechaza con el motivo `Total transactions for the day cannot exceed <límite>` (`20000` para internas, `10000` para externas).
 - Si se incumplen ambos límites, se rechaza una sola vez y los motivos se unen con `, ` en ese orden: primero el límite individual y luego el límite diario.
-- Los valores exactos de 2000 y 20000 se consideran válidos; los límites se superan solo con valores estrictamente mayores.
-- El resultado se guarda con estado **Aprobada** o **Rechazada**, el motivo cuando aplica y las fechas de ocurrencia y evaluación.
+- Los valores exactos de los límites se consideran válidos; se superan solo con valores estrictamente mayores.
+- El resultado se guarda con estado **Aprobada** o **Rechazada**, el tipo evaluado, el motivo cuando aplica y las fechas de ocurrencia y evaluación.
 - Si ya existe una evaluación para la misma transacción, no se crea otra ni se vuelve a notificar el resultado.
 
 ### Actualización de estado
@@ -52,6 +59,6 @@ El producto es una aplicación de demostración: no tiene autenticación, roles 
 ## Límites
 
 - La validación se hace contra la fecha UTC actual, no contra la zona horaria del usuario.
-- El límite diario se calcula sobre las evaluaciones ya guardadas para la cuenta origen; no existen cuentas como entidades propias.
+- El límite diario se calcula sobre las evaluaciones ya guardadas para la misma cuenta origen y el mismo tipo de transferencia; cada tipo tiene su propio cupo diario. No existen cuentas como entidades propias.
 - No hay alertas, bloqueo de cuentas ni flujos de revisión manual: solo aprobado o rechazado.
 - No hay edición ni eliminación de transacciones; solo registro, consulta, listado, resumen y actualización de estado como consecuencia de la validación.

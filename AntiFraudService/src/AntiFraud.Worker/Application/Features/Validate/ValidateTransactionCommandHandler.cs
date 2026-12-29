@@ -60,17 +60,23 @@ public sealed class ValidateTransactionCommandHandler
 
         var accumulatedDailyTotal = await _assessmentRepository.GetDailyTotalAsync(
             request.SourceAccountId,
+            request.TransferType,
             dayStartUtc,
             dayEndUtc,
             cancellationToken
         );
 
-        var evaluation = _antiFraudRuleService.Evaluate(request.Amount, accumulatedDailyTotal);
+        var evaluation = _antiFraudRuleService.Evaluate(
+            request.Amount,
+            accumulatedDailyTotal,
+            request.TransferType
+        );
 
         var assessment = FraudAssessment.Create(
             request.TransactionId,
             request.SourceAccountId,
             request.Amount,
+            request.TransferType,
             evaluation.Status,
             request.OccurredAtUtc,
             now,

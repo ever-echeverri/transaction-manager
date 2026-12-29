@@ -48,7 +48,7 @@ Cada servicio tiene su propio `DbContext` y su propia base PostgreSQL:
 | `SourceAccountId` | `uuid` | Obligatoria. |
 | `TargetAccountId` | `uuid` | Obligatoria. |
 | `Amount` | `numeric(18,2)` | Mayor que cero. |
-| `TransferType` | `character varying(20)` | `Internal`, `External`, `Payment`. |
+| `TransferType` | `character varying(20)` | `Internal` o `External`. |
 | `Status` | `character varying(20)` | `Pending`, `Approved`, `Rejected`. |
 | `OccurredAtUtc` | `timestamp with time zone` | Fecha UTC de ocurrencia. |
 | `CreatedAtUtc` | `timestamp with time zone` | Fecha UTC de registro. |
@@ -64,21 +64,22 @@ Cada servicio tiene su propio `DbContext` y su propia base PostgreSQL:
 | `TransactionId` | `uuid` | PK; garantiza una evaluación por transacción. |
 | `SourceAccountId` | `uuid` | Cuenta origen evaluada. |
 | `Amount` | `numeric(18,2)` | Monto evaluado. |
+| `TransferType` | `character varying(20)` | Tipo evaluado: `Internal` o `External`. |
 | `Status` | `character varying(20)` | `Approved` o `Rejected`. |
 | `OccurredAtUtc` | `timestamp with time zone` | Fecha UTC de la transacción. |
 | `EvaluatedAtUtc` | `timestamp with time zone` | Fecha UTC de la evaluación. |
 | `RejectionReason` | `character varying(500)` | Nulo si aprobada. |
 
-Índice: `IX_FraudAssessments_SourceAccountId_OccurredAtUtc`.
+Índice: `IX_FraudAssessments_SourceAccountId_TransferType_OccurredAtUtc`.
 
 `AccountId` y `Amount` son value objects que se validan al crearse (`Source account ID cannot be empty.`, `Target account ID cannot be empty.`, `Transaction amount must be greater than zero.`). Las fechas se persisten en UTC (`timestamp with time zone`).
 
 ### Migraciones
 
-Cada servicio tiene su migración `InitialPostgres` y su snapshot en su propio proyecto:
+Cada servicio tiene sus migraciones y snapshot en su propio proyecto:
 
-- `TransactionService/src/TransactionService.Infrastructure/Migrations/` (contexto `TransactionDbContext`).
-- `AntiFraudService/src/AntiFraud.Worker/Migrations/` (contexto `AntiFraudDbContext`).
+- `TransactionService/src/TransactionService.Infrastructure/Migrations/` (contexto `TransactionDbContext`): `InitialPostgres`.
+- `AntiFraudService/src/AntiFraud.Worker/Migrations/` (contexto `AntiFraudDbContext`): `InitialPostgres` y `AddTransferTypeToFraudAssessments` (columna `TransferType` e índice por cuenta, tipo y fecha).
 
 Cada `Program.cs` ejecuta `Database.Migrate()` solo cuando el entorno es `Development`: la API sobre `transaction_service` y el worker sobre `antifraud_service`. No se ejecuta `database update` ni `database drop` desde herramientas; el usuario aplica las migraciones arrancando cada servicio en `Development`. Los `*DbContextFactory` de diseño leen `ConnectionStrings:DefaultConnection` de `appsettings.json` del servicio o de la variable de entorno `ConnectionStrings__DefaultConnection`.
 
@@ -160,7 +161,7 @@ Respuesta:
 }
 ```
 
-El repositorio ejecuta `CountAsync`, ordena por la columna permitida y aplica `Skip`/`Take`. La búsqueda de tipo/estado compara contra los nombres de los enums en inglés (`Pending`, `Approved`, `Rejected`, `Internal`, `External`, `Payment`) y el texto libre se compara con `ILike` sobre `RejectionReason` (también en inglés); los GUID completos se comparan como `uuid`, por lo que la consulta se traduce en PostgreSQL sin conversiones de columna.
+El repositorio ejecuta `CountAsync`, ordena por la columna permitida y aplica `Skip`/`Take`. La búsqueda de tipo/estado compara contra los nombres de los enums en inglés (`Pending`, `Approved`, `Rejected`, `Internal`, `External`) y el texto libre se compara con `ILike` sobre `RejectionReason` (también en inglés); los GUID completos se comparan como `uuid`, por lo que la consulta se traduce en PostgreSQL sin conversiones de columna.
 
 ### `GET /api/transactions/summary`
 
@@ -239,7 +240,7 @@ Cada servicio tiene su propia sección `Kafka` en su `appsettings.json`:
 }
 ```
 
-Estados: `Pending=1`, `Approved=2`, `Rejected=3`; tipos: `Internal=1`, `External=2`, `Payment=3`.
+Estados: `Pending=1`, `Approved=2`, `Rejected=3`; tipos: `Internal=1`, `External=2`. Reglas por tipo: `Internal` máximo `2000` por transacción y `20000` diarios; `External` máximo `1000` por transacción y `10000` diarios; el acumulado diario es por cuenta origen + tipo.
 
 Los consumidores son `BackgroundService` (`KafkaConsumerBackgroundService<TMessage>`) con `IServiceScopeFactory`, `Consume(TimeSpan)` y cancelación. Cada mensaje abre un scope, resuelve `ISender` y ejecuta el caso de uso. Mensajes inválidos, errores de Kafka o fallos al procesar se registran en el log y el consumidor continúa. Si ya existe evaluación para el `transactionId`, el worker omite el mensaje sin publicar de nuevo. Si la transacción no existe al recibir `transactions.validated`, el consumidor registra el error y continúa.
 
@@ -269,7 +270,7 @@ dotnet test AntiFraudService/AntiFraudService.sln
 - `TransactionService.Application.Test` (15): creación guarda y publica evento (y tolera fallo de Kafka), actualización de estado actualiza o lanza `TransactionNotFoundException`, consulta por id, listado con normalización de paginación/orden/búsqueda, resumen con conteos/montos por estado y `ValidationBehavior` (sin validadores, válido e inválido).
 - `TransactionService.Api.Test` (11): `POST/GET /api/transactions`, `summary`, `health`, validaciones 400/404 vía ProblemDetails, publicación de `transactions.created` y respuestas del middleware de excepciones.
 - `TransactionService.Infrastructure.Test` (10): `TransactionRepository` sobre EF InMemory (alta, consulta por id, lista vacía, filtro/orden/paginación, resumen por estado), `UnitOfWork`, `KafkaEventPublisher` (publica `transactions.created` y falla si falta el tópico) y serialización Kafka camelCase/enums numéricos.
-- `AntiFraud.Worker.Test` (26): reglas antifraude y `FraudAssessment` (8), `ValidateTransactionCommand` handler (5), validator (2), `ValidationBehavior` (3), `FraudAssessmentRepository` + `UnitOfWork` sobre EF InMemory (4), serialización Kafka (2) y `KafkaEventPublisher` (2).
+- `AntiFraud.Worker.Test` (33): reglas antifraude por tipo/día y `FraudAssessment` (14), `ValidateTransactionCommand` handler (6, incluido el caso externo), validator (2), `ValidationBehavior` (3), `FraudAssessmentRepository` + `UnitOfWork` sobre EF InMemory (4, incluida la separación de acumulados por tipo), serialización Kafka (2) y `KafkaEventPublisher` (2).
 
 ## Asincronía
 

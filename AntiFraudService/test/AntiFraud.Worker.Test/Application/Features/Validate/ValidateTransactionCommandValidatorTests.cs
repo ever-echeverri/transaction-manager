@@ -62,7 +62,7 @@ public sealed class ValidateTransactionCommandValidatorTests
                     "Transaction ID cannot be empty.",
                     "Source account ID cannot be empty.",
                     "Transaction amount must be greater than zero.",
-                    "Transfer type must be Internal, External or Payment.",
+                    "Transfer type must be Internal or External.",
                     "Transaction status is not valid.",
                 ]
             );

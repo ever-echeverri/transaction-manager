@@ -13,7 +13,7 @@
 
 ## 2. Estado actual
 
-- Backend .NET 11 con dos servicios autónomos en la raíz: `TransactionService/` (`src/` con Api, Application, Domain, Infrastructure; `test/` con Domain.Test, Application.Test, Api.Test, Infrastructure.Test y Test.Data; base `transaction_service`; 46 pruebas) y `AntiFraudService/` (`src/AntiFraud.Worker` con la validación antifraude; `test/AntiFraud.Worker.Test`; base `antifraud_service`; 26 pruebas). EF Core/PostgreSQL 16, Kafka, migración `InitialPostgres` propia en cada servicio.
+- Backend .NET 11 con dos servicios autónomos en la raíz: `TransactionService/` (`src/` con Api, Application, Domain, Infrastructure; `test/` con Domain.Test, Application.Test, Api.Test, Infrastructure.Test y Test.Data; base `transaction_service`; 46 pruebas) y `AntiFraudService/` (`src/AntiFraud.Worker` con la validación antifraude; `test/AntiFraud.Worker.Test`; base `antifraud_service`; 33 pruebas). EF Core/PostgreSQL 16, Kafka, migración `InitialPostgres` propia en cada servicio (y `AddTransferTypeToFraudAssessments` en AntiFraudService).
 - Frontend Angular 22 en `frontend/` con pantallas de listado, alta y detalle de transacciones, sobre Angular Material (46 pruebas).
 - Infraestructura local en `docker-compose.yml` (PostgreSQL 16 en 5435 con dos bases vía `infra/postgres/init.sql`, Kafka 9092, Zookeeper 2181).
 - Documentación en `README.md`, `docs/negocio/` y `docs/tecnica/`.
@@ -37,6 +37,7 @@
 | [H4](H4-pruebas-api-e-infraestructura.md) | Agregar pruebas para TransactionService.Api y TransactionService.Infrastructure | backend · docs | Entregada |
 | [H5](H5-patron-pruebas-arrange-act-asserts.md) | Estandarizar pruebas con Arrange / Act / Asserts Mocks / Asserts callback y NSubstitute | backend · docs | Entregada |
 | [H6](H6-pruebas-persistencia-validacion-kafka.md) | Completar pruebas de persistencia, validación y Kafka en AntiFraudService y TransactionService | backend · docs | Entregada |
+| [H7](H7-limites-por-tipo-transferencia.md) | Límites antifraude por tipo de transferencia (Internal/External) | backend · frontend · docs | Entregada |
 
 ## 5. Bitácora
 
@@ -69,3 +70,9 @@
 ### Sesión 7 — 29 dic 2026
 - H6: pruebas faltantes de `AntiFraud.Worker` (repositorio EF InMemory, `UnitOfWork`, validator, `ValidationBehavior`, serialización Kafka y `KafkaEventPublisher`) y paridad en `TransactionService` (`ValidationBehavior`, serialización Kafka y `KafkaEventPublisher`).
 - Suites en verde: TransactionService 46/46 y AntiFraud.Worker 26/26 (72 backend).
+
+### Sesión 8 — 29 dic 2026
+- H7: se retiró el tipo `Payment` y quedaron `Internal` y `External`.
+- Límites por tipo: `Internal` 2000 por transacción / 20000 diarios; `External` 1000 por transacción / 10000 diarios. Acumulado diario UTC por cuenta origen + tipo.
+- `FraudAssessment` guarda `TransferType`; migración `AddTransferTypeToFraudAssessments` en `antifraud_service`; `AntiFraudRuleService`, handler, repositorio, UI y docs actualizados con pruebas por tipo.
+- Suites en verde: TransactionService 46/46, AntiFraud.Worker 33/33, frontend 46/46.

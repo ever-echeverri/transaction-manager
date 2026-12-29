@@ -19,7 +19,7 @@ Requisitos: Node `^22.22.3 || ^24.15.0 || ^26.0.0` y la API local disponible en 
 | Ruta | Descripción |
 |---|---|
 | `/transactions` (ruta inicial) | Resumen de conteos y monto total, búsqueda con retardo de 300 ms (Enter o lupa fuerza la búsqueda), filtro por estado, orden por cabeceras, paginación de servidor (10 por defecto; 10, 25, 50 y 100), refresco automático cada 5 s mientras haya transacciones pendientes, estados de carga, vacío y error. |
-| `/transactions/new` | Formulario para registrar una transacción: cuentas origen y destino (identificador único), tipo de transferencia (Interna, Externa, Pago) y monto mayor que cero. Al guardar navega al detalle. |
+| `/transactions/new` | Formulario para registrar una transacción: cuentas origen y destino (identificador único), tipo de transferencia (Interna o Externa) y monto mayor que cero; la ayuda indica los límites de cada tipo. Al guardar navega al detalle. |
 | `/transactions/:id` | Detalle con estado, cuentas, tipo, monto, fechas, motivo de rechazo destacado y línea de tiempo del ciclo (Registrada → En validación antifraude → Aprobada o Rechazada). Si está pendiente, consulta el estado cada 4 s. Estado 404 claro. |
 
 ## Organización

@@ -8,9 +8,12 @@ Las reglas comunes están en `C:\Users\ASUS\.config\opencode\AGENTS.md` (se carg
 - Dos servicios autónomos, cada uno con su solución, su lógica, su base PostgreSQL y sus adaptadores Kafka (sin proyectos compartidos entre ellos):
   - `TransactionService` (`TransactionService/`): Minimal API para registrar, consultar, listar y resumir transacciones; publica `transactions.created`; consume `transactions.validated` y actualiza estados; expone `/health` y Swagger en `Development`. Base `transaction_service`.
   - `AntiFraudService` (`AntiFraudService/`): `AntiFraud.Worker` contiene y ejecuta toda la validación antifraude; consume `transactions.created`, aplica las reglas, persiste `FraudAssessment` y publica `transactions.validated`. Base `antifraud_service`.
-- Eventos Kafka: `transactions.created` (API → worker) y `transactions.validated` (worker → API). En eventos los estados/tipos viajan numéricos (`Pending=1`, `Approved=2`, `Rejected=3`; `Internal=1`, `External=2`, `Payment=3`); en HTTP los enums viajan como texto.
+- Eventos Kafka: `transactions.created` (API → worker) y `transactions.validated` (worker → API). En eventos los estados/tipos viajan numéricos (`Pending=1`, `Approved=2`, `Rejected=3`; `Internal=1`, `External=2`); en HTTP los enums viajan como texto. Solo existen dos tipos de transferencia: `Internal` y `External`.
 - Dominio en inglés (`Transaction`, `FraudAssessment`, `AccountId`, `Amount`, `TransferType`, `Status`). Interfaz y documentación de negocio en español claro.
-- **Regla antifraude que no se cambia sin pedido:** monto individual > 2000 se rechaza (`Transaction amount cannot exceed: 2000`); suma del día UTC para la cuenta origen (evaluaciones guardadas) + monto > 20000 se rechaza (`Total transactions for the day cannot exceed 20000`); ambos motivos se unen con `, ` en ese orden. El worker es idempotente por `transactionId`.
+- **Regla antifraude que no se cambia sin pedido:** los límites dependen del tipo de transferencia y se evalúan por cuenta origen + tipo + día UTC:
+  - `Internal`: máximo `2000` por transacción y `20000` acumulados en el día.
+  - `External`: máximo `1000` por transacción y `10000` acumulados en el día.
+  - Motivos: `Transaction amount cannot exceed: <límite>` y `Total transactions for the day cannot exceed <límite>`; si se incumplen ambos se unen con `, ` en ese orden. Límites exactos permitidos. El worker es idempotente por `transactionId`.
 - No commitear secretos ni archivos de entorno locales.
 
 ## Fuentes de verdad

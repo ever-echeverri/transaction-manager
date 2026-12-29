@@ -9,16 +9,14 @@ Financial transactions processed asynchronously: a Minimal API records them, an 
 
 ## What it does
 
-A transaction starts as `Pending` after synchronous validation (non-empty account UUIDs, amount > 0, valid transfer type). The worker then decides:
+A transaction starts as `Pending` after synchronous validation (non-empty account UUIDs, amount > 0, valid transfer type `Internal` or `External`). The worker then decides using limits that depend on the transfer type:
 
-| Condition | Result |
-|---|---|
-| `amount <= 2000` AND UTC daily total for the same source account + `amount` <= `20000` | **Approved** |
-| `amount > 2000` | **Rejected**: `Transaction amount cannot exceed: 2000` |
-| UTC daily total + `amount` > `20000` | **Rejected**: `Total transactions for the day cannot exceed 20000` |
-| Both limits exceeded | **Rejected** with both reasons joined by `, ` |
+| Transfer type | Max per transaction | Max UTC daily total (same source account + type) |
+|---|---|---|
+| `Internal` | `2000` | `20000` |
+| `External` | `1000` | `10000` |
 
-Limits are inclusive: 2000 per transaction and 20000 per source account/day are valid. Each service owns its own database and no cross-database query is needed.
+**Approved** when `amount <= individual limit` and `accumulated daily total + amount <= daily limit`. Otherwise **Rejected** with `Transaction amount cannot exceed: <limit>` and/or `Total transactions for the day cannot exceed <limit>` (both joined by `, ` in that order). Limits are inclusive. The daily total and the rejection reasons apply to the same source account and transfer type.
 
 ## Services
 
@@ -89,10 +87,11 @@ Both services apply their own `InitialPostgres` migration on startup in `Develop
 | # | Action | Expected |
 |---|---|---|
 | 1 | Create transaction: source `11111111-1111-4111-8111-111111111111`, target `22222222-2222-4222-8222-222222222222`, type `Internal`, amount `1500` | `Pending` → **Approved** |
-| 2 | Create with amount `2500` | **Rejected**: `Transaction amount cannot exceed: 2000` |
-| 3 | Same source account: 10 transactions of `1900`, then one of `1500` | Last is **Rejected**: `Total transactions for the day cannot exceed 20000` |
-| 4 | Same source account: 10 transactions of `1900`, then one of `2500` | **Rejected** with both reasons |
-| 5 | In `/transactions`: search, filter, sort, paginate, open detail, resize | Grid works, auto-refresh while `Pending`, timeline and rejection reason shown |
+| 2 | Create type `Internal` with amount `2500` | **Rejected**: `Transaction amount cannot exceed: 2000` |
+| 3 | Create type `External` with amount `1500` | **Rejected**: `Transaction amount cannot exceed: 1000` |
+| 4 | Same source account and type `Internal`: 10 transactions of `1900`, then one of `1500` | Last is **Rejected**: `Total transactions for the day cannot exceed 20000` |
+| 5 | Same source account and type `External`: 10 transactions of `1000`, then one of `500` | Last is **Rejected**: `Total transactions for the day cannot exceed 10000` |
+| 6 | In `/transactions`: search, filter, sort, paginate, open detail, resize | Grid works, auto-refresh while `Pending`, timeline and rejection reason shown |
 
 ```bash
 # Create via API
@@ -135,7 +134,7 @@ $body = @{
 | Suite | Tests |
 |---|---|
 | TransactionService Domain + Application + Api + Infrastructure | 46 (10 + 15 + 11 + 10) |
-| AntiFraud.Worker Domain + Application + Persistence + Kafka | 26 (8 + 10 + 4 + 4) |
+| AntiFraud.Worker Domain + Application + Persistence + Kafka | 33 (14 + 11 + 4 + 4) |
 | Frontend (Vitest + jsdom) | 46 |
 
 All backend tests follow Arrange / Act / Asserts Mocks / Asserts callback with NSubstitute for mocks.

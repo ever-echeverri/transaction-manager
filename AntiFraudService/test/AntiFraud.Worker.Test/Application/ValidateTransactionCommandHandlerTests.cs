@@ -48,6 +48,7 @@ public sealed class ValidateTransactionCommandHandlerTests
         _assessmentRepositoryMock
             .GetDailyTotalAsync(
                 TransactionMother.DefaultSourceAccountId,
+                TransferType.Internal,
                 Arg.Any<DateTime>(),
                 Arg.Any<DateTime>(),
                 Arg.Any<CancellationToken>()
@@ -84,6 +85,7 @@ public sealed class ValidateTransactionCommandHandlerTests
             .Received(1)
             .GetDailyTotalAsync(
                 TransactionMother.DefaultSourceAccountId,
+                TransferType.Internal,
                 new DateTime(2026, 4, 20, 0, 0, 0, DateTimeKind.Utc),
                 new DateTime(2026, 4, 21, 0, 0, 0, DateTimeKind.Utc),
                 Arg.Any<CancellationToken>()
@@ -110,6 +112,7 @@ public sealed class ValidateTransactionCommandHandlerTests
         savedAssessment!.TransactionId.Should().Be(TransactionId);
         savedAssessment.SourceAccountId.Value.Should().Be(TransactionMother.DefaultSourceAccountId);
         savedAssessment.Amount.Value.Should().Be(1000m);
+        savedAssessment.TransferType.Should().Be(TransferType.Internal);
         savedAssessment.Status.Should().Be(TransactionStatus.Approved);
         savedAssessment.RejectionReason.Should().BeNull();
         savedAssessment.OccurredAtUtc.Should().Be(TransactionMother.DefaultOccurredAtUtc);
@@ -131,6 +134,7 @@ public sealed class ValidateTransactionCommandHandlerTests
         _assessmentRepositoryMock
             .GetDailyTotalAsync(
                 Arg.Any<Guid>(),
+                Arg.Any<TransferType>(),
                 Arg.Any<DateTime>(),
                 Arg.Any<DateTime>(),
                 Arg.Any<CancellationToken>()
@@ -184,6 +188,7 @@ public sealed class ValidateTransactionCommandHandlerTests
         _assessmentRepositoryMock
             .GetDailyTotalAsync(
                 Arg.Any<Guid>(),
+                Arg.Any<TransferType>(),
                 Arg.Any<DateTime>(),
                 Arg.Any<DateTime>(),
                 Arg.Any<CancellationToken>()
@@ -227,6 +232,7 @@ public sealed class ValidateTransactionCommandHandlerTests
         _assessmentRepositoryMock
             .GetDailyTotalAsync(
                 Arg.Any<Guid>(),
+                Arg.Any<TransferType>(),
                 Arg.Any<DateTime>(),
                 Arg.Any<DateTime>(),
                 Arg.Any<CancellationToken>()
@@ -263,6 +269,58 @@ public sealed class ValidateTransactionCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_external_above_individual_limit_rejects_with_external_reason()
+    {
+        // Arrange
+        _assessmentRepositoryMock
+            .ExistsAsync(TransactionId, Arg.Any<CancellationToken>())
+            .Returns(false);
+        _assessmentRepositoryMock
+            .GetDailyTotalAsync(
+                TransactionMother.DefaultSourceAccountId,
+                TransferType.External,
+                Arg.Any<DateTime>(),
+                Arg.Any<DateTime>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(0m);
+
+        FraudAssessment? savedAssessment = null;
+        _assessmentRepositoryMock
+            .When(repository =>
+                repository.AddAsync(Arg.Any<FraudAssessment>(), Arg.Any<CancellationToken>())
+            )
+            .Do(call => savedAssessment = call.ArgAt<FraudAssessment>(0));
+
+        var command = BuildCommand(amount: 1500m, transferType: TransferType.External);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Asserts Mocks
+        await _assessmentRepositoryMock
+            .Received(1)
+            .GetDailyTotalAsync(
+                TransactionMother.DefaultSourceAccountId,
+                TransferType.External,
+                Arg.Any<DateTime>(),
+                Arg.Any<DateTime>(),
+                Arg.Any<CancellationToken>()
+            );
+        await _assessmentRepositoryMock
+            .Received(1)
+            .AddAsync(savedAssessment!, Arg.Any<CancellationToken>());
+
+        // Asserts callback
+        result.Status.Should().Be(TransactionStatus.Rejected);
+        result.RejectionReason.Should().Be("Transaction amount cannot exceed: 1000");
+        savedAssessment.Should().NotBeNull();
+        savedAssessment!.TransferType.Should().Be(TransferType.External);
+        savedAssessment.Amount.Value.Should().Be(1500m);
+        savedAssessment.RejectionReason.Should().Be("Transaction amount cannot exceed: 1000");
+    }
+
+    [Fact]
     public async Task Handle_when_assessment_already_exists_skips_without_persisting_or_publishing()
     {
         // Arrange
@@ -282,6 +340,7 @@ public sealed class ValidateTransactionCommandHandlerTests
             .DidNotReceive()
             .GetDailyTotalAsync(
                 Arg.Any<Guid>(),
+                Arg.Any<TransferType>(),
                 Arg.Any<DateTime>(),
                 Arg.Any<DateTime>(),
                 Arg.Any<CancellationToken>()
@@ -303,13 +362,16 @@ public sealed class ValidateTransactionCommandHandlerTests
         result.Skipped.Should().BeTrue();
     }
 
-    private static ValidateTransactionCommand BuildCommand(decimal amount) =>
+    private static ValidateTransactionCommand BuildCommand(
+        decimal amount,
+        TransferType transferType = TransferType.Internal
+    ) =>
         new()
         {
             TransactionId = TransactionId,
             SourceAccountId = TransactionMother.DefaultSourceAccountId,
             TargetAccountId = TransactionMother.DefaultTargetAccountId,
-            TransferType = TransferType.Internal,
+            TransferType = transferType,
             Amount = amount,
             Status = TransactionStatus.Pending,
             OccurredAtUtc = TransactionMother.DefaultOccurredAtUtc,

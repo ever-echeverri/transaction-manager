@@ -16,7 +16,7 @@ partial class AntiFraudDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229203703_InitialPostgres";
+    public override string LastMigrationId => "20261229223253_AddTransferTypeToFraudAssessments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -56,10 +56,16 @@ partial class AntiFraudDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("Status");
 
+                b.Property<string>("TransferType")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("TransferType");
+
                 b.HasKey("TransactionId");
 
-                b.HasIndex("SourceAccountId", "OccurredAtUtc")
-                    .HasDatabaseName("IX_FraudAssessments_SourceAccountId_OccurredAtUtc");
+                b.HasIndex("SourceAccountId", "TransferType", "OccurredAtUtc")
+                    .HasDatabaseName("IX_FraudAssessments_SourceAccountId_TransferType_OccurredAtUtc");
 
                 b.ToTable("FraudAssessments");
             });

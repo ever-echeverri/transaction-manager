@@ -52,7 +52,7 @@ public sealed class CreateTransactionCommandValidatorTests
                     "Source account ID cannot be empty.",
                     "Target account ID cannot be empty.",
                     "Transaction amount must be greater than zero.",
-                    "Transfer type must be Internal, External or Payment.",
+                    "Transfer type must be Internal or External.",
                 ]
             );
     }

@@ -80,19 +80,39 @@ public sealed class FraudAssessmentRepositoryTests
             amount: 6000m,
             occurredAtUtc: dayStartUtc.AddHours(8)
         );
+        var externalSameAccount = FraudAssessmentMother.Create(
+            transactionId: Guid.NewGuid(),
+            sourceAccountId: sourceAccountId,
+            amount: 7000m,
+            transferType: TransferType.External,
+            occurredAtUtc: dayStartUtc.AddHours(9)
+        );
 
         await repository.AddAsync(insideStart);
         await repository.AddAsync(insideMiddle);
         await repository.AddAsync(atEndExclusive);
         await repository.AddAsync(previousDay);
         await repository.AddAsync(otherAccount);
+        await repository.AddAsync(externalSameAccount);
         await unitOfWork.SaveChangesAsync();
 
         // Act
-        var total = await repository.GetDailyTotalAsync(sourceAccountId, dayStartUtc, dayEndUtc);
+        var internalTotal = await repository.GetDailyTotalAsync(
+            sourceAccountId,
+            TransferType.Internal,
+            dayStartUtc,
+            dayEndUtc
+        );
+        var externalTotal = await repository.GetDailyTotalAsync(
+            sourceAccountId,
+            TransferType.External,
+            dayStartUtc,
+            dayEndUtc
+        );
 
         // Asserts callback
-        total.Should().Be(3500m);
+        internalTotal.Should().Be(3500m);
+        externalTotal.Should().Be(7000m);
     }
 
     [Fact]
@@ -106,6 +126,7 @@ public sealed class FraudAssessmentRepositoryTests
         // Act
         var total = await repository.GetDailyTotalAsync(
             TransactionMother.DefaultSourceAccountId,
+            TransferType.Internal,
             dayStartUtc,
             dayStartUtc.AddDays(1)
         );
@@ -124,6 +145,7 @@ public sealed class FraudAssessmentRepositoryTests
         var assessment = FraudAssessmentMother.Create(
             transactionId: Guid.NewGuid(),
             amount: 2500m,
+            transferType: TransferType.Internal,
             status: TransactionStatus.Rejected,
             rejectionReason: "Transaction amount cannot exceed: 2000"
         );
@@ -137,6 +159,7 @@ public sealed class FraudAssessmentRepositoryTests
 
         // Asserts callback
         loaded.Status.Should().Be(TransactionStatus.Rejected);
+        loaded.TransferType.Should().Be(TransferType.Internal);
         loaded.RejectionReason.Should().Be("Transaction amount cannot exceed: 2000");
         loaded.Amount.Value.Should().Be(2500m);
         loaded.SourceAccountId.Value.Should().Be(TransactionMother.DefaultSourceAccountId);

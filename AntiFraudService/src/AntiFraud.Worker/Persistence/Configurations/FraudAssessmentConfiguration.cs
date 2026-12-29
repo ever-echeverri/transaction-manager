@@ -35,6 +35,14 @@ public sealed class FraudAssessmentConfiguration : IEntityTypeConfiguration<Frau
         });
 
         builder
+            .Property(assessment => assessment.TransferType)
+            .HasColumnName("TransferType")
+            .HasColumnType("character varying(20)")
+            .HasMaxLength(20)
+            .HasConversion<string>()
+            .IsRequired();
+
+        builder
             .Property(assessment => assessment.Status)
             .HasColumnName("Status")
             .HasColumnType("character varying(20)")
@@ -61,7 +69,12 @@ public sealed class FraudAssessmentConfiguration : IEntityTypeConfiguration<Frau
             .HasMaxLength(500);
 
         builder
-            .HasIndex(assessment => new { assessment.SourceAccountId, assessment.OccurredAtUtc })
-            .HasDatabaseName("IX_FraudAssessments_SourceAccountId_OccurredAtUtc");
+            .HasIndex(assessment => new
+            {
+                assessment.SourceAccountId,
+                assessment.TransferType,
+                assessment.OccurredAtUtc,
+            })
+            .HasDatabaseName("IX_FraudAssessments_SourceAccountId_TransferType_OccurredAtUtc");
     }
 }

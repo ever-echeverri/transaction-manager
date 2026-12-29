@@ -7,8 +7,7 @@ export interface SelectOption<T> {
 
 export const TRANSFER_TYPE_LABELS: Record<TransferType, string> = {
   Internal: 'Interna',
-  External: 'Externa',
-  Payment: 'Pago'
+  External: 'Externa'
 };
 
 export const TRANSACTION_STATUS_LABELS: Record<TransactionStatus, string> = {
@@ -19,8 +18,7 @@ export const TRANSACTION_STATUS_LABELS: Record<TransactionStatus, string> = {
 
 export const TRANSFER_TYPE_OPTIONS: readonly SelectOption<TransferType>[] = [
   { value: 'Internal', label: 'Interna' },
-  { value: 'External', label: 'Externa' },
-  { value: 'Payment', label: 'Pago' }
+  { value: 'External', label: 'Externa' }
 ];
 
 export const STATUS_FILTER_OPTIONS: readonly SelectOption<TransactionStatus | ''>[] = [

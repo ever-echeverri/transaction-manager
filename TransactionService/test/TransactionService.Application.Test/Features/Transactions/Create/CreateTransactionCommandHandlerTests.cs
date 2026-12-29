@@ -43,7 +43,7 @@ public sealed class CreateTransactionCommandHandlerTests
         {
             SourceAccountId = TransactionMother.DefaultSourceAccountId,
             TargetAccountId = TransactionMother.DefaultTargetAccountId,
-            TransferType = TransferType.Payment,
+            TransferType = TransferType.External,
             Amount = 250m,
         };
 
@@ -90,14 +90,14 @@ public sealed class CreateTransactionCommandHandlerTests
         publishedEvent!.TransactionId.Should().Be(savedTransaction.Id);
         publishedEvent.SourceAccountId.Should().Be(TransactionMother.DefaultSourceAccountId);
         publishedEvent.TargetAccountId.Should().Be(TransactionMother.DefaultTargetAccountId);
-        publishedEvent.TransferType.Should().Be(TransferType.Payment);
+        publishedEvent.TransferType.Should().Be(TransferType.External);
         publishedEvent.Amount.Should().Be(250m);
         publishedEvent.Status.Should().Be(TransactionStatus.Pending);
         publishedEvent.OccurredAtUtc.Should().Be(Now);
 
         result.Id.Should().Be(savedTransaction.Id);
         result.Amount.Should().Be(250m);
-        result.TransferType.Should().Be(TransferType.Payment);
+        result.TransferType.Should().Be(TransferType.External);
         result.Status.Should().Be(TransactionStatus.Pending);
         result.RejectionReason.Should().BeNull();
     }

@@ -20,6 +20,7 @@ public sealed class FraudAssessmentTests
             FraudAssessmentMother.DefaultTransactionId,
             TransactionMother.DefaultSourceAccountId,
             500m,
+            TransferType.External,
             TransactionStatus.Approved,
             occurredAtUtc,
             evaluatedAtUtc,
@@ -30,6 +31,7 @@ public sealed class FraudAssessmentTests
         assessment.TransactionId.Should().Be(FraudAssessmentMother.DefaultTransactionId);
         assessment.SourceAccountId.Value.Should().Be(TransactionMother.DefaultSourceAccountId);
         assessment.Amount.Value.Should().Be(500m);
+        assessment.TransferType.Should().Be(TransferType.External);
         assessment.Status.Should().Be(TransactionStatus.Approved);
         assessment.OccurredAtUtc.Should().Be(occurredAtUtc);
         assessment.EvaluatedAtUtc.Should().Be(evaluatedAtUtc);
@@ -51,6 +53,7 @@ public sealed class FraudAssessmentTests
                     FraudAssessmentMother.DefaultTransactionId,
                     TransactionMother.DefaultSourceAccountId,
                     500m,
+                    TransferType.Internal,
                     TransactionStatus.Rejected,
                     occurredAtUtc,
                     evaluatedAtUtc,
@@ -76,6 +79,7 @@ public sealed class FraudAssessmentTests
                     FraudAssessmentMother.DefaultTransactionId,
                     TransactionMother.DefaultSourceAccountId,
                     500m,
+                    TransferType.Internal,
                     TransactionStatus.Pending,
                     occurredAtUtc,
                     evaluatedAtUtc,
