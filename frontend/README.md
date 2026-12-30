@@ -8,9 +8,12 @@ Angular 22 app (standalone, Angular Material, SCSS) for operating TransactionMan
 cd frontend
 npm install
 npm start          # http://localhost:4200 (calls http://localhost:5268/api directly)
-npm run build      # production build
-npm test           # unit tests (Vitest, no watch mode)
+npm run build          # production build
+npm test               # unit tests (Vitest, no watch mode)
+npm run test:coverage  # unit tests + coverage (text summary + HTML report)
 ```
+
+From the repository root, `scripts/frontend-coverage.ps1` (PowerShell) or `bash scripts/frontend-coverage.sh` (Git Bash/WSL) run `npm run test:coverage` and print the HTML report path. Coverage uses `@vitest/coverage-v8` (configured in `angular.json`): `src/app/**/*.ts` excluding specs and bootstrap/route wiring (`src/main.ts`, `src/app/app.config.ts`, `app.routes.ts`, `*.routes.ts`, `src/environments/**`). The HTML report is generated at `frontend/coverage/transaction-manager-frontend/index.html`, alongside `lcov.info` and `cobertura-coverage.xml` (ignored by Git).
 
 Requirements: Node `^22.22.3 || ^24.15.0 || ^26.0.0` and the local API on `http://localhost:5268`.
 

@@ -4,8 +4,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <!-- dotnet test with XPlat Code Coverage uses coverlet.domain.runsettings -->
+    <RunSettingsFilePath>$(MSBuildThisFileDirectory)coverlet.domain.runsettings</RunSettingsFilePath>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.1.1" />
     <PackageReference Include="FluentAssertions" Version="8.11.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="NSubstitute" Version="6.2.0" />

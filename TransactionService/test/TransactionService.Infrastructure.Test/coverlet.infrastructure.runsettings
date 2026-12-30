@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Runs the coverage collector for all TransactionService production assemblies.
+  EF migrations, host wiring (Program.cs), dependency injection, design-time factories and background Kafka subscribers are excluded.
+  HTML report: scripts/backend-coverage.ps1 (or .sh) from the repository root.
+-->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <Include>[TransactionService.Domain]*,[TransactionService.Application]*,[TransactionService.Infrastructure]*,[TransactionService.Api]*</Include>
+          <ExcludeByFile>**/Migrations/**/*.cs,**/Program.cs,**/DependencyInjection/**/*.cs,**/Persistence/*DbContextFactory.cs,**/Messaging/Kafka/Subscriber/**/*.cs</ExcludeByFile>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

@@ -5,11 +5,14 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- dotnet test with XPlat Code Coverage uses coverlet.api.runsettings -->
+    <RunSettingsFilePath>$(MSBuildThisFileDirectory)coverlet.api.runsettings</RunSettingsFilePath>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.1.1" />
     <PackageReference Include="FluentAssertions" Version="8.11.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.1" />

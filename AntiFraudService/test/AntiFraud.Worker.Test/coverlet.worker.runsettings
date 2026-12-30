@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Runs the coverage collector for the AntiFraud.Worker assembly.
+  EF migrations, host wiring (Program.cs), design-time factories and background Kafka subscribers are excluded.
+  HTML report: scripts/backend-coverage.ps1 (or .sh) from the repository root.
+-->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <Include>[AntiFraud.Worker]*</Include>
+          <ExcludeByFile>**/Migrations/**/*.cs,**/Program.cs,**/Persistence/*DbContextFactory.cs,**/MessageBus/Kafka/Subscriber/**/*.cs</ExcludeByFile>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

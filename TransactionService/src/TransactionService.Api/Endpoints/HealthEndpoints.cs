@@ -11,7 +11,7 @@ public static class HealthEndpoints
         app.MapGet("/health", GetHealthAsync)
             .WithTags("Health")
             .WithName("GetHealth")
-            .WithSummary("Estado del servicio y de la base de datos")
+            .WithSummary("Service and database health")
             .Produces<HealthResponse>(StatusCodes.Status200OK)
             .Produces<HealthResponse>(StatusCodes.Status503ServiceUnavailable);
     }

@@ -126,7 +126,7 @@ public sealed class TransactionRepository : ITransactionRepository
         var mappedTransferTypes = Enum.GetValues<TransferType>()
             .Where(type => type.ToString().Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
             .ToArray();
-        var pattern = $"%{EscapeLike(searchTerm)}%";
+        var normalizedSearchTerm = searchTerm.ToLowerInvariant();
 
         if (Guid.TryParse(searchTerm, out var accountOrTransactionId))
         {
@@ -139,7 +139,7 @@ public sealed class TransactionRepository : ITransactionRepository
                 || mappedTransferTypes.Contains(transaction.TransferType)
                 || (
                     transaction.RejectionReason != null
-                    && EF.Functions.ILike(transaction.RejectionReason, pattern)
+                    && transaction.RejectionReason.ToLower().Contains(normalizedSearchTerm)
                 )
             );
         }
@@ -149,7 +149,7 @@ public sealed class TransactionRepository : ITransactionRepository
             || mappedTransferTypes.Contains(transaction.TransferType)
             || (
                 transaction.RejectionReason != null
-                && EF.Functions.ILike(transaction.RejectionReason, pattern)
+                && transaction.RejectionReason.ToLower().Contains(normalizedSearchTerm)
             )
         );
     }
@@ -181,8 +181,4 @@ public sealed class TransactionRepository : ITransactionRepository
         return descending ? query.OrderByDescending(keySelector) : query.OrderBy(keySelector);
     }
 
-    private static string EscapeLike(string value)
-    {
-        return value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
-    }
 }

@@ -2,12 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { PENDING_LIST_REFRESH_MS } from '../../../../core/constants/pagination.constants';
 import { Transaction, TransactionsSummary } from '../../data-access/transaction.model';
 import { TransactionsApi } from '../../data-access/transactions.api';
 import { TransactionsListComponent } from './transactions-list.component';
-
 
 const SOURCE_ID = '11111111-1111-4111-8111-111111111111';
 const TARGET_ID = '22222222-2222-4222-8222-222222222222';
@@ -53,14 +53,7 @@ describe('TransactionsListComponent', () => {
     return { items, page, pageSize, totalCount, totalPages: Math.max(1, Math.ceil(totalCount / pageSize)) };
   }
 
-  async function setup(
-    initialItems: Transaction[] = [pendingTransaction()],
-    totalCount = initialItems.length,
-    summary: TransactionsSummary = SUMMARY
-  ) {
-    apiMock.list.mockReturnValue(of(pageResponse(initialItems, totalCount)));
-    apiMock.summary.mockReturnValue(of(summary));
-
+  async function render(): Promise<void> {
     await TestBed.configureTestingModule({
       imports: [TransactionsListComponent],
       providers: [
@@ -75,6 +68,16 @@ describe('TransactionsListComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     fixture.detectChanges();
+  }
+
+  async function setup(
+    initialItems: Transaction[] = [pendingTransaction()],
+    totalCount = initialItems.length,
+    summary: TransactionsSummary = SUMMARY
+  ) {
+    apiMock.list.mockReturnValue(of(pageResponse(initialItems, totalCount)));
+    apiMock.summary.mockReturnValue(of(summary));
+    await render();
   }
 
   beforeEach(() => {
@@ -141,6 +144,17 @@ describe('TransactionsListComponent', () => {
     expect(component.searchTerm).toBe('Cuenta');
   });
 
+  it('does not reload when the debounced search term has not changed', async () => {
+    await setup();
+    component.applySearchNow('abc');
+    apiMock.list.mockClear();
+
+    component.onSearchInput({ target: { value: '  abc  ' } } as unknown as Event);
+    await new Promise((resolve) => setTimeout(resolve, 350));
+
+    expect(apiMock.list).not.toHaveBeenCalled();
+  });
+
   it('forces search immediately with Enter or magnifier and trims the term', async () => {
     await setup();
     apiMock.list.mockClear();
@@ -154,6 +168,15 @@ describe('TransactionsListComponent', () => {
     expect(apiMock.list).toHaveBeenCalledWith(
       expect.objectContaining({ page: 1, searchTerm: '3fa85f64' })
     );
+  });
+
+  it('treats a missing search value as an empty term', async () => {
+    await setup();
+    apiMock.list.mockClear();
+
+    component.applySearchNow(null as unknown as string);
+
+    expect(apiMock.list).toHaveBeenCalledWith(expect.objectContaining({ searchTerm: '' }));
   });
 
   it('clearing filters cancels a pending debounced search and does not reapply the old term', async () => {
@@ -175,6 +198,26 @@ describe('TransactionsListComponent', () => {
       expect.objectContaining({ searchTerm: 'cuenta-vieja' })
     );
     expect(component.searchTerm).toBe('');
+  });
+
+  it('clears filters safely before the search input is rendered', async () => {
+    await TestBed.configureTestingModule({
+      imports: [TransactionsListComponent],
+      providers: [
+        provideRouter([]),
+        provideNoopAnimations(),
+        { provide: LOCALE_ID, useValue: 'en-US' },
+        { provide: TransactionsApi, useValue: apiMock }
+      ]
+    }).compileComponents();
+    const unrenderedFixture = TestBed.createComponent(TransactionsListComponent);
+    const unrendered = unrenderedFixture.componentInstance;
+    unrendered.searchTerm = 'abc';
+
+    unrendered.clearFilters();
+
+    expect(unrendered.searchTerm).toBe('');
+    expect(unrendered.statusFilter).toBe('');
   });
 
   it('Enter cancels a pending debounced search and applies the current term once', async () => {
@@ -209,6 +252,15 @@ describe('TransactionsListComponent', () => {
     );
   });
 
+  it('ignores selecting the already active status filter', async () => {
+    await setup();
+    apiMock.list.mockClear();
+
+    component.onStatusChange('');
+
+    expect(apiMock.list).not.toHaveBeenCalled();
+  });
+
   it('sorts by whitelisted columns and ignores unknown ones', async () => {
     await setup();
     apiMock.list.mockClear();
@@ -224,6 +276,19 @@ describe('TransactionsListComponent', () => {
     expect(apiMock.list).not.toHaveBeenCalled();
   });
 
+  it('ignores re-sorting by the same field and direction and supports descending order', async () => {
+    await setup();
+    apiMock.list.mockClear();
+
+    component.onSortChange({ active: 'occurredAtUtc', direction: 'desc' });
+    expect(apiMock.list).not.toHaveBeenCalled();
+
+    component.onSortChange({ active: 'status', direction: 'desc' });
+    expect(apiMock.list).toHaveBeenCalledWith(
+      expect.objectContaining({ page: 1, sortBy: 'status', sortOrder: 'desc' })
+    );
+  });
+
   it('changes page and resets to the first page when page size changes', async () => {
     await setup();
     apiMock.list.mockClear();
@@ -233,6 +298,16 @@ describe('TransactionsListComponent', () => {
 
     component.onPageChange({ pageIndex: 2, previousPageIndex: 1, pageSize: 25, length: 30 });
     expect(apiMock.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, pageSize: 25 }));
+  });
+
+  it('reloads the list when refresh is requested', async () => {
+    await setup();
+    apiMock.list.mockClear();
+
+    component.refresh();
+
+    expect(apiMock.list).toHaveBeenCalledTimes(1);
+    expect(component.isLoading).toBe(false);
   });
 
   it('stops auto refresh when the summary has no pending transactions', async () => {
@@ -281,23 +356,22 @@ describe('TransactionsListComponent', () => {
     apiMock.list.mockReturnValue(of(pageResponse([pendingTransaction()], 1)));
     apiMock.summary.mockReturnValue(throwError(() => new Error('summary unavailable')));
 
-    await TestBed.configureTestingModule({
-      imports: [TransactionsListComponent],
-      providers: [
-        provideRouter([]),
-        provideNoopAnimations(),
-        { provide: LOCALE_ID, useValue: 'en-US' },
-        { provide: TransactionsApi, useValue: apiMock }
-      ]
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(TransactionsListComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-    fixture.detectChanges();
+    await render();
 
     expect(component.hasPending).toBe(true);
     expect(component.autoRefreshActive).toBe(true);
+  });
+
+  it('stops auto refresh when there is no summary and no pending row on the visible page', async () => {
+    apiMock.list.mockReturnValue(
+      of(pageResponse([pendingTransaction({ status: 'Approved' })], 1))
+    );
+    apiMock.summary.mockReturnValue(throwError(() => new Error('summary unavailable')));
+
+    await render();
+
+    expect(component.hasPending).toBe(false);
+    expect(component.autoRefreshActive).toBe(false);
   });
 
   it('shows a clear error message when the list cannot be loaded', async () => {
@@ -306,20 +380,7 @@ describe('TransactionsListComponent', () => {
     );
     apiMock.summary.mockReturnValue(of(SUMMARY));
 
-    await TestBed.configureTestingModule({
-      imports: [TransactionsListComponent],
-      providers: [
-        provideRouter([]),
-        provideNoopAnimations(),
-        { provide: LOCALE_ID, useValue: 'en-US' },
-        { provide: TransactionsApi, useValue: apiMock }
-      ]
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(TransactionsListComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-    fixture.detectChanges();
+    await render();
 
     expect(component.requestError).toBe(
       'The service is unavailable right now. Please try again later.'
@@ -332,5 +393,163 @@ describe('TransactionsListComponent', () => {
     await setup([], 0);
 
     expect(fixture.nativeElement.textContent).toContain('No transactions yet');
+    expect(component.emptyTitle).toBe('No transactions yet');
+    expect(component.emptyMessage).toBe(
+      'Register the first transaction to start tracking its anti-fraud validation.'
+    );
+  });
+
+  it('shows a filtered empty state and clears filters from its action', async () => {
+    await setup([], 0, { ...SUMMARY, totalCount: 0, pendingCount: 0 });
+    apiMock.list.mockClear();
+
+    component.onStatusChange('Rejected');
+    fixture.detectChanges();
+
+    expect(component.hasActiveFilters).toBe(true);
+    expect(component.emptyTitle).toBe('No results');
+    expect(component.emptyMessage).toBe('No transactions match the search or selected status.');
+    expect(fixture.nativeElement.textContent).toContain('Clear filters');
+
+    apiMock.list.mockClear();
+    component.onEmptyAction();
+
+    expect(component.statusFilter).toBe('');
+    expect(component.searchTerm).toBe('');
+    expect(apiMock.list).toHaveBeenCalledWith(expect.objectContaining({ status: '', page: 1 }));
+  });
+
+  it('navigates to the transaction detail, to the create form and from the empty state', async () => {
+    await setup([], 0, { ...SUMMARY, totalCount: 0, pendingCount: 0 });
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    component.viewTransaction('tx-1');
+    expect(navigateSpy).toHaveBeenCalledWith(['/transactions', 'tx-1']);
+
+    component.goToNew();
+    expect(navigateSpy).toHaveBeenCalledWith(['/transactions/new']);
+
+    navigateSpy.mockClear();
+    component.onEmptyAction();
+    expect(navigateSpy).toHaveBeenCalledWith(['/transactions/new']);
+  });
+
+  it('formats status labels, rejection previews and tooltips', async () => {
+    await setup(
+      [
+        pendingTransaction({
+          status: 'Rejected',
+          rejectionReason: 'Transaction amount cannot exceed: 2000'
+        })
+      ],
+      1,
+      { ...SUMMARY, pendingCount: 0, approvedCount: 0, rejectedCount: 1, rejectedAmount: 1200 }
+    );
+
+    expect(component.statusLabel('Approved')).toBe('Approved');
+
+    const rejected = pendingTransaction({
+      status: 'Rejected',
+      rejectionReason: 'Transaction amount cannot exceed: 2000'
+    });
+    const longPreview = component.rejectionPreview(rejected);
+    expect(longPreview.endsWith('…')).toBe(true);
+    expect(longPreview.length).toBeLessThanOrEqual(46);
+    expect(component.rejectionTooltip(rejected)).toBe(
+      'The transaction amount exceeds the allowed limit of 2000.'
+    );
+
+    const shortRejected = pendingTransaction({
+      status: 'Rejected',
+      rejectionReason: 'Other reason'
+    });
+    expect(component.rejectionPreview(shortRejected)).toBe('Other reason');
+
+    const approved = pendingTransaction({ status: 'Approved' });
+    expect(component.rejectionPreview(approved)).toBe('—');
+    expect(component.rejectionTooltip(approved)).toBe('');
+  });
+
+  it('handles missing items and non-positive page metadata from the API', async () => {
+    apiMock.list.mockReturnValue(
+      of({
+        items: undefined as unknown as Transaction[],
+        page: 0,
+        pageSize: 0,
+        totalCount: undefined as unknown as number,
+        totalPages: 0
+      })
+    );
+    apiMock.summary.mockReturnValue(of({ ...SUMMARY, pendingCount: 0 }));
+
+    await render();
+
+    expect(component.transactions).toEqual([]);
+    expect(component.totalCount).toBe(0);
+    expect(component.page).toBe(1);
+    expect(component.pageSize).toBe(10);
+  });
+
+  it('refreshes automatically while pending transactions exist and stops when the page empties', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    await setup([pendingTransaction()], 1, SUMMARY);
+    expect(component.autoRefreshActive).toBe(true);
+    apiMock.list.mockClear();
+    apiMock.summary.mockClear();
+
+    apiMock.list.mockReturnValue(of(pageResponse([], 0)));
+    apiMock.summary.mockReturnValue(of({ ...SUMMARY, totalCount: 0, pendingCount: 0 }));
+
+    vi.advanceTimersByTime(PENDING_LIST_REFRESH_MS);
+
+    expect(apiMock.list).toHaveBeenCalledTimes(1);
+    expect(component.transactions).toEqual([]);
+    expect(component.hasPending).toBe(false);
+    expect(component.autoRefreshActive).toBe(false);
+  });
+
+  it('skips automatic refresh while a load is already in progress', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    await setup([pendingTransaction()], 1, SUMMARY);
+    apiMock.list.mockClear();
+    component.isLoading = true;
+
+    vi.advanceTimersByTime(PENDING_LIST_REFRESH_MS);
+
+    expect(apiMock.list).not.toHaveBeenCalled();
+  });
+
+  it('keeps current rows when a silent automatic refresh fails', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    await setup([pendingTransaction()], 1, SUMMARY);
+    apiMock.list.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 500, error: { detail: 'boom' } }))
+    );
+
+    vi.advanceTimersByTime(PENDING_LIST_REFRESH_MS);
+
+    expect(component.transactions.length).toBe(1);
+    expect(component.requestError).toBe('');
+    expect(component.autoRefreshActive).toBe(true);
+  });
+
+  it('shows an error when a silent automatic refresh fails with no visible rows', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    await setup([], 0, { ...SUMMARY, totalCount: 1, pendingCount: 1 });
+    expect(component.autoRefreshActive).toBe(true);
+    apiMock.list.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 503, error: { detail: 'down' } }))
+    );
+
+    vi.advanceTimersByTime(PENDING_LIST_REFRESH_MS);
+
+    expect(component.requestError).toBe(
+      'The API service is not available. Make sure it is running and try again.'
+    );
+    expect(component.transactions).toEqual([]);
+    expect(component.totalCount).toBe(0);
+    expect(component.hasPending).toBe(false);
+    expect(component.autoRefreshActive).toBe(false);
   });
 });

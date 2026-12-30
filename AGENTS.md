@@ -64,6 +64,8 @@ cd TransactionService/src/TransactionService.Api && dotnet run
 cd AntiFraudService/src/AntiFraud.Worker && dotnet run
 ```
 
+- **Cobertura backend:** cada proyecto de prueba tiene `coverlet.collector` y un `coverlet.*.runsettings` propio junto al `.csproj` (Cobertura). Todas las suites de un servicio instrumentan todos los ensamblados de producción de ese servicio; se excluye como cableado no testeable: `Migrations/**`, `Program.cs`, `DependencyInjection/**`, `*DbContextFactory.cs` y `Subscriber/**` de Kafka. `scripts/transactionservice-coverage.ps1` y `.sh` ejecutan las 4 suites de TransactionService, fusionan Cobertura y generan `artifacts/TransactionService/coverage-html/index.html`; `scripts/antifraudservice-coverage.ps1` y `.sh` hacen lo propio con la suite de AntiFraud.Worker en `artifacts/AntiFraudService/coverage-html/index.html`. Ambos requieren ReportGenerator global (`dotnet tool install -g dotnet-reportgenerator-globaltool`) e imprimen la ruta del informe al final. No se excluye lógica de negocio.
+
 - **Docker Compose local (raíz):** PostgreSQL 16 en `5435` con dos bases (`transaction_service` y `antifraud_service`, inicializadas por `infra/postgres/init.sql`), Kafka en `9092`, Zookeeper en `2181`. No usar `docker compose down -v` salvo pedido (borra el volumen de datos).
 
 ## Frontend — específico de TransactionManager
@@ -74,7 +76,7 @@ cd AntiFraudService/src/AntiFraud.Worker && dotnet run
 - Fechas: ISO UTC en la API y `DatePipe` con locale `en-US` en pantalla; montos con `currency:'COP'`; no hardcodear offsets ni hacer aritmética de fechas con `toISOString().slice`.
 - Listados: búsqueda con debounce de 300 ms (sin botón "Filtrar"; Enter/lupa fuerza la búsqueda), filtro por estado, orden por cabecera con `mat-sort-header`, paginación de servidor con `DEFAULT_PAGE_SIZE`/opciones; zebra/hover; al filtrar u ordenar vuelve a página 1; estados de carga, vacío y error. Refresco automático mientras haya transacciones pendientes, con limpieza con `takeUntilDestroyed()`.
 - Angular 22 corre zoneless por defecto: tras callbacks asíncronos (HTTP, timers, polling) actualiza la vista con señales o `ChangeDetectorRef.markForCheck()`; no dependas de Zone.js.
-- Pruebas: lógica no trivial lleva `*.spec.ts` junto al archivo; `npm test` y `npm run build` deben pasar.
+- Pruebas: lógica no trivial lleva `*.spec.ts` junto al archivo; `npm test` y `npm run build` deben pasar. Cobertura con `npm run test:coverage` (`@vitest/coverage-v8` en `angular.json`; excluye solo specs y cableado `main.ts`, `environments/**`, `app.config.ts`, `*.routes.ts`), HTML en `frontend/coverage/transaction-manager-frontend/index.html`; `scripts/frontend-coverage.ps1` y `scripts/frontend-coverage.sh` ejecutan las pruebas, generan el informe e imprimen su ruta.
 
 ## Documentación — específico de TransactionManager
 

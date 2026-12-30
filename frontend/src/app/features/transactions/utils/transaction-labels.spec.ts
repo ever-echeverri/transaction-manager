@@ -13,11 +13,13 @@ describe('transaction labels and formatting utilities', () => {
     expect(transferTypeLabel('Internal')).toBe('Internal');
     expect(transferTypeLabel('External')).toBe('External');
     expect(transferTypeLabel(undefined)).toBe('—');
+    expect(transferTypeLabel('Unknown type')).toBe('Unknown type');
 
     expect(transactionStatusLabel('Pending')).toBe('Pending');
     expect(transactionStatusLabel('Approved')).toBe('Approved');
     expect(transactionStatusLabel('Rejected')).toBe('Rejected');
     expect(transactionStatusLabel(null)).toBe('—');
+    expect(transactionStatusLabel('Unknown status')).toBe('Unknown status');
   });
 
   it('abbreviates long account identifiers keeping start and end', () => {

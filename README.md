@@ -107,6 +107,8 @@ dotnet test AntiFraudService/AntiFraudService.sln
 cd frontend && npm test && npm run build
 ```
 
+Unit tests and code coverage commands are in [Tests](#tests).
+
 <details>
 <summary>More test data, DB/KaDeck inspection and stop commands</summary>
 
@@ -135,11 +137,63 @@ $body = @{
 
 | Suite | Tests |
 |---|---|
-| TransactionService Domain + Application + Api + Infrastructure | 46 (10 + 15 + 11 + 10) |
-| AntiFraud.Worker Domain + Application + Persistence + Kafka | 33 (14 + 11 + 4 + 4) |
-| Frontend (Vitest + jsdom) | 47 |
+| TransactionService Domain + Application + Api + Infrastructure | 103 (35 + 24 + 21 + 23) |
+| AntiFraud.Worker Domain + Application + Persistence + Kafka | 60 |
+| Frontend (Vitest + jsdom) | 102 |
 
 All backend tests follow Arrange / Act / Asserts Mocks / Asserts callback with NSubstitute for mocks.
+
+### Run tests and open the coverage report
+
+Each area has its own script: it runs that area's tests, generates its HTML report and prints the report path at the end.
+
+```bash
+# One-time prerequisite for the backend HTML reports:
+dotnet tool install -g dotnet-reportgenerator-globaltool
+
+# TransactionService: Domain, Application, Infrastructure and Api suites
+./scripts/transactionservice-coverage.ps1     # PowerShell (from the repository root)
+bash scripts/transactionservice-coverage.sh   # Git Bash or WSL
+# End of output: TransactionService coverage report: <repo>\artifacts\TransactionService\coverage-html\index.html
+
+# AntiFraudService: AntiFraud.Worker suite
+./scripts/antifraudservice-coverage.ps1       # PowerShell (from the repository root)
+bash scripts/antifraudservice-coverage.sh     # Git Bash or WSL
+# End of output: AntiFraudService coverage report: <repo>\artifacts\AntiFraudService\coverage-html\index.html
+
+# Frontend: Vitest + jsdom suite
+./scripts/frontend-coverage.ps1               # PowerShell (from the repository root)
+bash scripts/frontend-coverage.sh             # Git Bash or WSL
+# End of output: Frontend coverage report: <repo>\frontend\coverage\transaction-manager-frontend\index.html
+```
+
+Open the printed path in a browser. Without the scripts (tests only, no HTML):
+
+```bash
+# Backend: one solution per service
+dotnet test TransactionService/TransactionService.sln
+dotnet test AntiFraudService/AntiFraudService.sln
+
+# Frontend (Vitest + jsdom)
+cd frontend
+npm test
+```
+
+`dotnet test` alone does **not** produce an HTML report: it leaves one raw Cobertura XML per test project under `TransactionService/test/<Project>.Test/TestResults/<guid>/coverage.cobertura.xml` and `AntiFraudService/test/AntiFraud.Worker.Test/TestResults/<guid>/coverage.cobertura.xml` (ignored by Git). `npm test` does not enable coverage; `cd frontend && npm run test:coverage` runs the same frontend tests and writes the frontend report directly. Stop the running API/worker first if Windows locks a DLL during the test build.
+
+### Coverage configuration and scope
+
+**Backend:** each test project uses the Coverlet XPlat Code Coverage collector with a `coverlet.*.runsettings` next to its `.csproj` (Cobertura). Every suite of a service instruments all production assemblies of that service, so each service report reflects coverage from its domain, application, infrastructure and API/worker tests together. Excluded as non-unit-testable wiring: EF migrations (`Migrations/**`), `Program.cs`, DI composition (`DependencyInjection/**`), EF design-time factories (`*DbContextFactory.cs`) and Kafka subscriber host wiring (`Subscriber/**`). Raw Cobertura files go to `artifacts/TransactionService/coverage-results/` and `artifacts/AntiFraudService/coverage-results/` (ignored by Git).
+
+**Frontend:** coverage uses `@vitest/coverage-v8` configured in `angular.json` (`src/app/**/*.ts` excluding specs and bootstrap/route wiring: `src/main.ts`, `src/app/app.config.ts`, `app.routes.ts`, `*.routes.ts`, `src/environments/**`). The terminal shows a `text-summary`; next to the HTML report are `lcov.info` and `cobertura-coverage.xml` (ignored by Git).
+
+| Command you run | Where to open the report |
+|---|---|
+| `./scripts/transactionservice-coverage.ps1` or `bash scripts/transactionservice-coverage.sh` | `artifacts/TransactionService/coverage-html/index.html` |
+| `./scripts/antifraudservice-coverage.ps1` or `bash scripts/antifraudservice-coverage.sh` | `artifacts/AntiFraudService/coverage-html/index.html` |
+| `./scripts/frontend-coverage.ps1` or `bash scripts/frontend-coverage.sh` | `frontend/coverage/transaction-manager-frontend/index.html` |
+| `dotnet test ...` (plain) | No HTML; raw XML only in each `test/.../TestResults/<guid>/coverage.cobertura.xml` |
+| `cd frontend && npm test` (plain) | No coverage report |
 
 ## Project structure
 
@@ -156,6 +210,7 @@ TransactionManager/
 ├── frontend/
 │   └── src/app/{core, shared, features/transactions}
 ├── docs/{board, negocio, tecnica}
+├── scripts/{transactionservice,antifraudservice,frontend}-coverage.{ps1,sh}
 ├── infra/postgres/init.sql
 ├── docker-compose.yml
 └── global.json

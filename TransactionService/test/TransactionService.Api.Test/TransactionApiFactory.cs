@@ -15,6 +15,12 @@ namespace TransactionService.Api.Test;
 public sealed class TransactionApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _databaseName = $"transactions-api-tests-{Guid.NewGuid()}";
+    private readonly bool _databaseUnavailable;
+
+    public TransactionApiFactory(bool databaseUnavailable = false)
+    {
+        _databaseUnavailable = databaseUnavailable;
+    }
 
     public IEventPublisher PublisherMock { get; } = Substitute.For<IEventPublisher>();
 
@@ -26,9 +32,22 @@ public sealed class TransactionApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<TransactionDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<TransactionDbContext>>();
             services.RemoveAll<TransactionDbContext>();
-            services.AddDbContext<TransactionDbContext>(options =>
-                options.UseInMemoryDatabase(_databaseName)
-            );
+
+            if (_databaseUnavailable)
+            {
+                var options = new DbContextOptionsBuilder<TransactionDbContext>()
+                    .UseInMemoryDatabase(_databaseName)
+                    .Options;
+                var unavailableContext = new TransactionDbContext(options);
+                unavailableContext.Dispose();
+                services.AddScoped<TransactionDbContext>(_ => unavailableContext);
+            }
+            else
+            {
+                services.AddDbContext<TransactionDbContext>(options =>
+                    options.UseInMemoryDatabase(_databaseName)
+                );
+            }
 
             var consumer = services.FirstOrDefault(descriptor =>
                 descriptor.ServiceType == typeof(IHostedService)

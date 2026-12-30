@@ -106,6 +106,39 @@ describe('TransactionCreateComponent', () => {
     });
   });
 
+  it('exposes the transfer type control', () => {
+    expect(component.transferTypeControl).toBe(component.form.controls.transferType);
+    expect(component.transferTypeControl.value).toBe('Internal');
+  });
+
+  it('ignores submit calls while a submission is already in progress', () => {
+    apiMock.create.mockReturnValue(of(null));
+    fillValidForm();
+    component.submitting = true;
+
+    component.submit();
+
+    expect(apiMock.create).not.toHaveBeenCalled();
+    expect(component.submitting).toBe(true);
+  });
+
+  it('navigates to the list when the created transaction has no identifier', () => {
+    apiMock.create.mockReturnValue(of({ ...({} as Transaction) }));
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    fillValidForm();
+    component.submit();
+
+    expect(snackMock.open).toHaveBeenCalledWith(
+      'Transaction registered. Anti-fraud validation is in progress.',
+      'Close',
+      expect.objectContaining({ panelClass: ['tm-snack-success'] })
+    );
+    expect(navigateSpy).toHaveBeenCalledWith(['/transactions']);
+    expect(component.submitting).toBe(false);
+  });
+
   it('rejects amounts not greater than zero', () => {
     component.amountControl.setValue(0);
     expect(component.amountControl.hasError('min')).toBe(true);
