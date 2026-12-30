@@ -29,12 +29,19 @@ A transaction starts as `Pending` after synchronous validation (non-empty accoun
 ## Architecture
 
 ```mermaid
-flowchart LR
-    UI["Angular 22"] -->|"REST /api"| API
-    API["TransactionService.Api<br/>:5268 / :7159"] -->|"EF Core"| DB1[("transaction_service")]
-    API -->|"transactions.created"| K{{"Kafka :9092"}}
-    K -->|"transactions.created"| WORKER["AntiFraud.Worker"]
-    WORKER -->|"EF Core"| DB2[("antifraud_service")]
+flowchart TB
+    UI["Angular 22"]
+    API["TransactionService.Api<br/>:5268 / :7159"]
+    DB1[("transaction_service")]
+    K{{"Kafka :9092"}}
+    WORKER["AntiFraud.Worker"]
+    DB2[("antifraud_service")]
+
+    UI -->|"REST /api"| API
+    API -->|"EF Core"| DB1
+    API -->|"transactions.created"| K
+    K -->|"transactions.created"| WORKER
+    WORKER -->|"EF Core"| DB2
     WORKER -->|"transactions.validated"| K
     K -->|"transactions.validated"| API
 ```
