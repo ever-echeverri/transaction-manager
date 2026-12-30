@@ -24,7 +24,7 @@ A transaction starts as `Pending` after synchronous validation (non-empty accoun
 |---|---|---|
 | **TransactionService** (`TransactionService/`) | Minimal API: create, list, detail and summary endpoints; publishes `transactions.created`; consumes `transactions.validated` to update status. Swagger and `/health`. | `transaction_service` → `Transactions` |
 | **AntiFraudService** (`AntiFraudService/`) | `AntiFraud.Worker`: consumes `transactions.created`, applies anti-fraud rules, saves the assessment and publishes `transactions.validated`. No HTTP. | `antifraud_service` → `FraudAssessments` |
-| **Frontend** (`frontend/`) | Angular UI: create, list/filter/sort/paginate, detail and live status tracking. | — |
+| **Frontend** (`frontend/`) | Angular UI: create, list/filter/sort/paginate, detail and live status tracking. | n/a |
 
 ## Architecture
 
@@ -54,26 +54,26 @@ flowchart TB
 | Hexagonal: domain/application ports and infrastructure adapters (EF Core, Kafka) | Lazy-loaded pages via `loadChildren` + `loadComponent` |
 | CQRS with MediatR 12 and vertical slices per use case | Angular Material, SCSS theme, responsive layout, executive-style grid |
 | Minimal APIs, FluentValidation pipeline, ProblemDetails | RxJS (`switchMap`, 300 ms search debounce, polling) + signals/`OnPush`; zoneless |
-| PostgreSQL 16 with one DbContext/migration per service; idempotent worker | Typed `HttpClient` API, Spanish error mapping, Vitest tests |
+| PostgreSQL 16 with one DbContext/migration per service; idempotent worker | Typed `HttpClient` API, English error mapping, Vitest tests |
 
 ## Quick start
 
 Requirements: .NET SDK 11, Node.js 22/24, Docker Desktop. Use one terminal per service.
 
 ```bash
-# Terminal 0 — PostgreSQL (5435, two databases), Kafka (9092), Zookeeper (2181)
+# Terminal 0: PostgreSQL (5435, two databases), Kafka (9092), Zookeeper (2181)
 cd /d/Repositories/TransactionManager
 docker compose up -d
 
-# Terminal 1 — TransactionService API
+# Terminal 1: TransactionService API
 cd /d/Repositories/TransactionManager/TransactionService/src/TransactionService.Api
 dotnet run
 
-# Terminal 2 — AntiFraudService worker
+# Terminal 2: AntiFraudService worker
 cd /d/Repositories/TransactionManager/AntiFraudService/src/AntiFraud.Worker
 dotnet run
 
-# Terminal 3 — Angular frontend
+# Terminal 3: Angular frontend
 cd /d/Repositories/TransactionManager/frontend
 npm install && npm start
 ```
@@ -134,7 +134,7 @@ $body = @{
 }
 ```
 
-- **PostgreSQL:** two connections in DBeaver/pgAdmin — host `localhost`, port `5435`, user/password `transaction_manager`; database `transaction_service` (`Transactions`) or `antifraud_service` (`FraudAssessments`). From a terminal: `docker exec -it transaction-manager-postgres psql -U transaction_manager -d transaction_service` (or `-d antifraud_service`).
+- **PostgreSQL:** two connections in DBeaver/pgAdmin: host `localhost`, port `5435`, user/password `transaction_manager`; database `transaction_service` (`Transactions`) or `antifraud_service` (`FraudAssessments`). From a terminal: `docker exec -it transaction-manager-postgres psql -U transaction_manager -d transaction_service` (or `-d antifraud_service`).
 - **KaDeck:** connection type Kafka Cluster, bootstrap `localhost:9092`, security `PLAINTEXT`; topics `transactions.created` and `transactions.validated`.
 - **Stop:** `Ctrl+C` in each terminal, then `docker compose down`. Use `docker compose down -v` only to reset data.
 
@@ -216,7 +216,7 @@ TransactionManager/
 │   └── test/AntiFraud.Worker.Test/
 ├── frontend/
 │   └── src/app/{core, shared, features/transactions}
-├── docs/{board, negocio, tecnica}
+├── docs/{board, business, technical}
 ├── scripts/{transactionservice,antifraudservice,frontend}-coverage.{ps1,sh}
 ├── infra/postgres/init.sql
 ├── docker-compose.yml
@@ -225,9 +225,9 @@ TransactionManager/
 
 ## Docs
 
-- [`docs/tecnica/01-arquitectura-y-api.md`](docs/tecnica/01-arquitectura-y-api.md) — API contract, events, schema, configuration and architecture details.
-- [`docs/negocio/01-transacciones-y-validacion-antifraude.md`](docs/negocio/01-transacciones-y-validacion-antifraude.md) — business rules and scope.
-- [`docs/board/README.md`](docs/board/README.md) — stories, decisions and verification record.
-- [`frontend/README.md`](frontend/README.md) — frontend commands and screens.
+- [`docs/technical/01-architecture-and-api.md`](docs/technical/01-architecture-and-api.md): API contract, events, schema, configuration and architecture details.
+- [`docs/business/01-transactions-and-anti-fraud-validation.md`](docs/business/01-transactions-and-anti-fraud-validation.md): business rules and scope.
+- [`docs/board/README.md`](docs/board/README.md): stories, decisions and verification record.
+- [`frontend/README.md`](frontend/README.md): frontend commands and screens.
 
 Scope note: demo without authentication or multi-tenancy; anti-fraud validation is eventually consistent and the UI polls while a transaction is `Pending`.

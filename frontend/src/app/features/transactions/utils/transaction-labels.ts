@@ -30,14 +30,14 @@ export const STATUS_FILTER_OPTIONS: readonly SelectOption<TransactionStatus | ''
 
 export function transferTypeLabel(type: TransferType | string | null | undefined): string {
   if (!type) {
-    return '—';
+    return '-';
   }
   return TRANSFER_TYPE_LABELS[type as TransferType] ?? String(type);
 }
 
 export function transactionStatusLabel(status: TransactionStatus | string | null | undefined): string {
   if (!status) {
-    return '—';
+    return '-';
   }
   return TRANSACTION_STATUS_LABELS[status as TransactionStatus] ?? String(status);
 }
@@ -48,7 +48,7 @@ export function transactionStatusLabel(status: TransactionStatus | string | null
 export function abbreviateAccountId(value: string | null | undefined): string {
   const id = (value ?? '').trim();
   if (!id) {
-    return '—';
+    return '-';
   }
   if (id.length <= 12) {
     return id;
@@ -60,7 +60,7 @@ export function abbreviateAccountId(value: string | null | undefined): string {
 export function truncateText(value: string | null | undefined, maxLength = 44): string {
   const text = (value ?? '').trim();
   if (!text) {
-    return '—';
+    return '-';
   }
   if (text.length <= maxLength) {
     return text;

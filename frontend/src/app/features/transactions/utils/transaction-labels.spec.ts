@@ -12,26 +12,26 @@ describe('transaction labels and formatting utilities', () => {
   it('maps transfer types and statuses to English labels', () => {
     expect(transferTypeLabel('Internal')).toBe('Internal');
     expect(transferTypeLabel('External')).toBe('External');
-    expect(transferTypeLabel(undefined)).toBe('—');
+    expect(transferTypeLabel(undefined)).toBe('-');
     expect(transferTypeLabel('Unknown type')).toBe('Unknown type');
 
     expect(transactionStatusLabel('Pending')).toBe('Pending');
     expect(transactionStatusLabel('Approved')).toBe('Approved');
     expect(transactionStatusLabel('Rejected')).toBe('Rejected');
-    expect(transactionStatusLabel(null)).toBe('—');
+    expect(transactionStatusLabel(null)).toBe('-');
     expect(transactionStatusLabel('Unknown status')).toBe('Unknown status');
   });
 
   it('abbreviates long account identifiers keeping start and end', () => {
     expect(abbreviateAccountId('3fa85f64-5717-4562-b3fc-2c963f66afa6')).toBe('3fa85f64…afa6');
     expect(abbreviateAccountId('short-id')).toBe('short-id');
-    expect(abbreviateAccountId('   ')).toBe('—');
-    expect(abbreviateAccountId(null)).toBe('—');
+    expect(abbreviateAccountId('   ')).toBe('-');
+    expect(abbreviateAccountId(null)).toBe('-');
   });
 
   it('truncates long text and handles empty values', () => {
     expect(truncateText('abc', 10)).toBe('abc');
-    expect(truncateText(null)).toBe('—');
+    expect(truncateText(null)).toBe('-');
     expect(truncateText('a'.repeat(60), 20)).toBe(`${'a'.repeat(19)}…`);
   });
 

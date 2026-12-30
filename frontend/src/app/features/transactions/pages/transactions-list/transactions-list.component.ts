@@ -260,7 +260,7 @@ export class TransactionsListComponent implements OnInit {
 
   rejectionPreview(transaction: Transaction): string {
     if (transaction.status !== 'Rejected') {
-      return '—';
+      return '-';
     }
     const description = describeRejectionReason(transaction.rejectionReason);
     return description.length > 46 ? `${description.slice(0, 45).trimEnd()}…` : description;

@@ -1,57 +1,57 @@
-# TransactionManager — reglas específicas
+# TransactionManager: project-specific rules
 
-Las reglas comunes están en `C:\Users\ASUS\.config\opencode\AGENTS.md` (se cargan siempre). Este archivo solo agrega lo propio de TransactionManager y las excepciones; no repite la arquitectura ni las convenciones globales. El proyecto activo es `D:\Repositories\TransactionManager`.
+The shared rules live in `C:\Users\ASUS\.config\opencode\AGENTS.md` (always loaded). This file only adds what is specific to TransactionManager and its exceptions; it does not repeat the architecture or the global conventions. The active project is `D:\Repositories\TransactionManager`.
 
-## Producto y dominio
+## Product and domain
 
-- TransactionManager procesa transacciones financieras entre cuentas con validación antifraude asíncrona por Kafka. Es una aplicación de demostración sin autenticación, roles, multi-tenant ni licencia Maat: no se inventan mientras el alcance no lo pida.
-- Dos servicios autónomos, cada uno con su solución, su lógica, su base PostgreSQL y sus adaptadores Kafka (sin proyectos compartidos entre ellos):
-  - `TransactionService` (`TransactionService/`): Minimal API para registrar, consultar, listar y resumir transacciones; publica `transactions.created`; consume `transactions.validated` y actualiza estados; expone `/health` y Swagger en `Development`. Base `transaction_service`.
-  - `AntiFraudService` (`AntiFraudService/`): `AntiFraud.Worker` contiene y ejecuta toda la validación antifraude; consume `transactions.created`, aplica las reglas, persiste `FraudAssessment` y publica `transactions.validated`. Base `antifraud_service`.
-- Eventos Kafka: `transactions.created` (API → worker) y `transactions.validated` (worker → API). En eventos los estados/tipos viajan numéricos (`Pending=1`, `Approved=2`, `Rejected=3`; `Internal=1`, `External=2`); en HTTP los enums viajan como texto. Solo existen dos tipos de transferencia: `Internal` y `External`.
-- Dominio en inglés (`Transaction`, `FraudAssessment`, `AccountId`, `Amount`, `TransferType`, `Status`). Interfaz y documentación de negocio en español claro.
-- **Regla antifraude que no se cambia sin pedido:** los límites dependen del tipo de transferencia y se evalúan por cuenta origen + tipo + día UTC:
-  - `Internal`: máximo `2000` por transacción y `20000` acumulados en el día.
-  - `External`: máximo `1000` por transacción y `10000` acumulados en el día.
-  - Motivos: `Transaction amount cannot exceed: <límite>` y `Total transactions for the day cannot exceed <límite>`; si se incumplen ambos se unen con `, ` en ese orden. Límites exactos permitidos. El worker es idempotente por `transactionId`.
-- No commitear secretos ni archivos de entorno locales.
+- TransactionManager processes financial transactions between accounts with asynchronous anti-fraud validation over Kafka. It is a demo application without authentication, roles, multi-tenancy or Maat license: those are not invented while the scope does not ask for them.
+- Two autonomous services, each with its own solution, logic, PostgreSQL database and Kafka adapters (no projects shared between them):
+  - `TransactionService` (`TransactionService/`): Minimal API to register, query, list and summarize transactions; publishes `transactions.created`; consumes `transactions.validated` and updates statuses; exposes `/health` and Swagger in `Development`. Database `transaction_service`.
+  - `AntiFraudService` (`AntiFraudService/`): `AntiFraud.Worker` contains and runs all anti-fraud validation; consumes `transactions.created`, applies the rules, persists `FraudAssessment` and publishes `transactions.validated`. Database `antifraud_service`.
+- Kafka events: `transactions.created` (API -> worker) and `transactions.validated` (worker -> API). In events, statuses/types travel numerically (`Pending=1`, `Approved=2`, `Rejected=3`; `Internal=1`, `External=2`); over HTTP, enums travel as text. Only two transfer types exist: `Internal` and `External`.
+- Domain in English (`Transaction`, `FraudAssessment`, `AccountId`, `Amount`, `TransferType`, `Status`). UI, error messages and documentation in clear English.
+- **Anti-fraud rule that is not changed without a request:** limits depend on the transfer type and are evaluated per source account + type + UTC day:
+  - `Internal`: maximum `2000` per transaction and `20000` accumulated per day.
+  - `External`: maximum `1000` per transaction and `10000` accumulated per day.
+  - Reasons: `Transaction amount cannot exceed: <limit>` and `Total transactions for the day cannot exceed <limit>`; when both are exceeded they are joined with `, ` in that order. Exact limits are allowed. The worker is idempotent per `transactionId`.
+- Do not commit secrets or local environment files.
 
-## Fuentes de verdad
+## Sources of truth
 
-| Tema | Fuente |
+| Topic | Source |
 |---|---|
-| Visión general, diagramas y arranque | `README.md` |
-| Tablero estándar: historias, alcance, criterios y hallazgos (empezar aquí) | `docs/board/README.md` |
-| Reglas de negocio | `docs/negocio/README.md` |
-| Arquitectura y contrato técnico | `docs/tecnica/README.md` |
-| Referencia externa de arquitectura/UI | `D:\Repositories\orvics\thoth-app` |
+| Overview, diagrams and startup | `README.md` |
+| Standard board: stories, scope, criteria and findings (start here) | `docs/board/README.md` |
+| Business rules | `docs/business/README.md` |
+| Architecture and technical contract | `docs/technical/README.md` |
+| External architecture/UI reference | `D:\Repositories\orvics\thoth-app` |
 
-## Backend — específico de TransactionManager
+## Backend: TransactionManager-specific
 
-- **.NET 11** (`net11.0`), EF Core 11, Npgsql, PostgreSQL 16, MediatR 12.4.1 (sin licencia), FluentValidation 12, Confluent.Kafka 2.9.
-- **Dos soluciones independientes con `src/` y `test/` separados:** `TransactionService/TransactionService.sln` (`src/TransactionService.Api`, `.Application`, `.Domain`, `.Infrastructure`; `test/TransactionService.Domain.Test`, `.Application.Test`, `.Test.Data`) y `AntiFraudService/AntiFraudService.sln` (`src/AntiFraud.Worker` con `Domain/`, `Application/Features/Validate/`, `MessageBus/Kafka/`, `Persistence/`, `Migrations/`; `test/AntiFraud.Worker.Test`). Ninguna referencia proyectos de la otra; no hay proyectos compartidos.
-- **Minimal APIs obligatorias** en `TransactionService.Api`: prohibidos los Controllers MVC (`ControllerBase`, `[ApiController]`). Cadena endpoint → `ISender` → handler MediatR → dominio/repositorio → EF Core.
-- **Vertical slices:** casos de uso en `Features/.../{Caso}/` con Command/Query, Handler, Validator y DTO en archivos separados; un tipo público por archivo. Dominio: `Entities/{Agregado}/` con `ValueObjects`, `Enums`, `Events`, `Exceptions`; contratos en `Repositories`/`Services`; compartido en `SharedKernel` (TransactionService) o carpetas propias del worker.
-- **Persistencia y bases separadas:** `TransactionDbContext` con tabla `Transactions` en la base `transaction_service`; `AntiFraudDbContext` con tabla `FraudAssessments` en la base `antifraud_service`. Cada `Program.cs` ejecuta `Database.Migrate()` en `Development` sobre su propia base. PostgreSQL local del compose en `localhost:5435` (usuario/clave `transaction_manager`); overrides por `ConnectionStrings__DefaultConnection`.
-- **Migraciones EF:**
+- **.NET 11** (`net11.0`), EF Core 11, Npgsql, PostgreSQL 16, MediatR 12.4.1 (no license), FluentValidation 12, Confluent.Kafka 2.9.
+- **Two independent solutions with separate `src/` and `test/`:** `TransactionService/TransactionService.sln` (`src/TransactionService.Api`, `.Application`, `.Domain`, `.Infrastructure`; `test/TransactionService.Domain.Test`, `.Application.Test`, `.Test.Data`) and `AntiFraudService/AntiFraudService.sln` (`src/AntiFraud.Worker` with `Domain/`, `Application/Features/Validate/`, `MessageBus/Kafka/`, `Persistence/`, `Migrations/`; `test/AntiFraud.Worker.Test`). Neither references projects from the other; there are no shared projects.
+- **Minimal APIs are mandatory** in `TransactionService.Api`: MVC Controllers (`ControllerBase`, `[ApiController]`) are forbidden. Chain: endpoint -> `ISender` -> MediatR handler -> domain/repository -> EF Core.
+- **Vertical slices:** use cases in `Features/.../{Case}/` with Command/Query, Handler, Validator and DTO in separate files; one public type per file. Domain: `Entities/{Aggregate}/` with `ValueObjects`, `Enums`, `Events`, `Exceptions`; contracts in `Repositories`/`Services`; shared code in `SharedKernel` (TransactionService) or the worker's own folders.
+- **Persistence and separate databases:** `TransactionDbContext` with `Transactions` table in database `transaction_service`; `AntiFraudDbContext` with `FraudAssessments` table in database `antifraud_service`. Each `Program.cs` runs `Database.Migrate()` in `Development` against its own database. Local PostgreSQL from compose runs on `localhost:5435` (user/password `transaction_manager`); overrides via `ConnectionStrings__DefaultConnection`.
+- **EF migrations:**
 
 ```bash
-# Desde TransactionService/
-dotnet ef migrations add NombreDescriptivo \
+# From TransactionService/
+dotnet ef migrations add DescriptiveName \
   --project src/TransactionService.Infrastructure/TransactionService.Infrastructure.csproj \
   --startup-project src/TransactionService.Api/TransactionService.Api.csproj
 
-# Desde AntiFraudService/
-dotnet ef migrations add NombreDescriptivo \
+# From AntiFraudService/
+dotnet ef migrations add DescriptiveName \
   --project src/AntiFraud.Worker/AntiFraud.Worker.csproj
 ```
 
-  - Crear y revisar `Up`/`Down`; nunca ejecutar `database update`, `database drop` ni `migrations remove` sin pedido explícito. No borrar `Migrations/` ni regenerar `InitialPostgres`. Las migraciones se aplican arrancando cada servicio en `Development`.
-- **Configuración:** `appsettings.json` de cada servicio es el canónico local (conexión a su PostgreSQL, sección `Kafka`); `appsettings.Development.json` queda `{}`. Sin licencia ni configuración de MediatR (producto de muestra no desplegado). Secretos reales fuera de Git. No hardcodear brokers, tópicos ni cadenas de conexión en código.
-- **Listados GET:** parámetros `page` (1-based), `pageSize` (default 10, tope 100), `searchTerm`, `status`, `sortBy` (whitelist), `sortOrder` (`asc`/`desc`); respuesta `{ items, page, pageSize, totalCount, totalPages }`. Resumen en `/api/transactions/summary` con conteos y montos `totalAmount`, `pendingAmount`, `approvedAmount`, `rejectedAmount`. Repositorio con `CountAsync` + `Skip`/`Take` + orden por whitelist.
-- **Asincronía total:** `async`/`await`, `CancellationToken` propagado, sin `.Result`, `.Wait()`, `GetAwaiter().GetResult()` ni `async void`.
-- **Pruebas:** xUnit + NSubstitute + FluentAssertions en los proyectos de prueba de cada solución; toda lógica nueva o cambiada de dominio/aplicación lleva pruebas en el mismo cambio (camino feliz y bordes).
-- **Comandos:**
+  - Create and review `Up`/`Down`; never run `database update`, `database drop` or `migrations remove` without an explicit request. Do not delete `Migrations/` or regenerate `InitialPostgres`. Migrations are applied when each service starts in `Development`.
+- **Configuration:** each service's `appsettings.json` is the local canonical file (connection to its PostgreSQL, `Kafka` section); `appsettings.Development.json` stays `{}`. No license or MediatR configuration (sample product not deployed). Real secrets stay out of Git. Do not hardcode brokers, topics or connection strings in code.
+- **GET listings:** parameters `page` (1-based), `pageSize` (default 10, cap 100), `searchTerm`, `status`, `sortBy` (whitelist), `sortOrder` (`asc`/`desc`); response `{ items, page, pageSize, totalCount, totalPages }`. Summary at `/api/transactions/summary` with counts and amounts `totalAmount`, `pendingAmount`, `approvedAmount`, `rejectedAmount`. Repository with `CountAsync` + `Skip`/`Take` + whitelist ordering.
+- **Full asynchrony:** `async`/`await`, `CancellationToken` propagated, no `.Result`, `.Wait()`, `GetAwaiter().GetResult()` or `async void`.
+- **Tests:** xUnit + NSubstitute + FluentAssertions in each solution's test projects; all new or changed domain/application logic carries tests in the same change (happy path and edges).
+- **Commands:**
 
 ```bash
 docker compose up -d
@@ -64,29 +64,28 @@ cd TransactionService/src/TransactionService.Api && dotnet run
 cd AntiFraudService/src/AntiFraud.Worker && dotnet run
 ```
 
-- **Cobertura backend:** cada proyecto de prueba tiene `coverlet.collector` y un `coverlet.*.runsettings` propio junto al `.csproj` (Cobertura). Todas las suites de un servicio instrumentan todos los ensamblados de producción de ese servicio; se excluye como cableado no testeable: `Migrations/**`, `Program.cs`, `DependencyInjection/**`, `*DbContextFactory.cs` y `Subscriber/**` de Kafka. `scripts/transactionservice-coverage.ps1` y `.sh` ejecutan las 4 suites de TransactionService, fusionan Cobertura y generan `artifacts/TransactionService/coverage-html/index.html`; `scripts/antifraudservice-coverage.ps1` y `.sh` hacen lo propio con la suite de AntiFraud.Worker en `artifacts/AntiFraudService/coverage-html/index.html`. Ambos requieren ReportGenerator global (`dotnet tool install -g dotnet-reportgenerator-globaltool`) e imprimen la ruta del informe al final. No se excluye lógica de negocio.
+- **Backend coverage:** each test project has `coverlet.collector` and its own `coverlet.*.runsettings` next to the `.csproj` (Cobertura). All suites of a service instrument all production assemblies of that service; non-unit-testable wiring is excluded: `Migrations/**`, `Program.cs`, `DependencyInjection/**`, `*DbContextFactory.cs` and Kafka `Subscriber/**`. `scripts/transactionservice-coverage.ps1` and `.sh` run the 4 TransactionService suites, merge Cobertura and generate `artifacts/TransactionService/coverage-html/index.html`; `scripts/antifraudservice-coverage.ps1` and `.sh` do the same with the AntiFraud.Worker suite into `artifacts/AntiFraudService/coverage-html/index.html`. Both require the global ReportGenerator tool (`dotnet tool install -g dotnet-reportgenerator-globaltool`) and print the report path at the end. Business logic is not excluded.
+- **Local Docker Compose (root):** PostgreSQL 16 on `5435` with two databases (`transaction_service` and `antifraud_service`, initialized by `infra/postgres/init.sql`), Kafka on `9092`, Zookeeper on `2181`. Do not use `docker compose down -v` unless requested (it deletes the data volume).
 
-- **Docker Compose local (raíz):** PostgreSQL 16 en `5435` con dos bases (`transaction_service` y `antifraud_service`, inicializadas por `infra/postgres/init.sql`), Kafka en `9092`, Zookeeper en `2181`. No usar `docker compose down -v` salvo pedido (borra el volumen de datos).
+## Frontend: TransactionManager-specific
 
-## Frontend — específico de TransactionManager
+- Angular 22 standalone, Angular Material, SCSS, feature-first: `frontend/src/app/core`, `shared` and `features/transactions` with `data-access/`; lazy-loaded routes (`loadComponent`). No new NgModules.
+- Direct English texts (no Transloco or multi-language); do not expose infrastructure (Kafka, brokers, PostgreSQL, internal paths, logs) in the UI.
+- Local: `http://localhost:4200`; `environment.ts` with `apiUrl: 'http://localhost:5268/api'` (direct call, CORS enabled in the API); `environment.prod.ts` with `apiUrl: '/api'`.
+- Dates: ISO UTC in the API and `DatePipe` with `en-US` locale on screen; amounts with `currency:'COP'`; do not hardcode offsets or do date arithmetic with `toISOString().slice`.
+- Listings: 300 ms debounced search (no "Filter" button; Enter/search icon forces the search), status filter, column sorting with `mat-sort-header`, server-side pagination with `DEFAULT_PAGE_SIZE`/options; zebra/hover; filtering or sorting returns to page 1; loading, empty and error states. Auto-refresh while there are pending transactions, cleaned up with `takeUntilDestroyed()`.
+- Angular 22 runs zoneless by default: after async callbacks (HTTP, timers, polling) update the view with signals or `ChangeDetectorRef.markForCheck()`; do not depend on Zone.js.
+- Tests: non-trivial logic has `*.spec.ts` next to the file; `npm test` and `npm run build` must pass. Coverage with `npm run test:coverage` (`@vitest/coverage-v8` in `angular.json`; excludes only specs and wiring `main.ts`, `environments/**`, `app.config.ts`, `*.routes.ts`), HTML at `frontend/coverage/transaction-manager-frontend/index.html`; `scripts/frontend-coverage.ps1` and `scripts/frontend-coverage.sh` run the tests, generate the report and print its path.
 
-- Angular 22 standalone, Angular Material, SCSS, feature-first: `frontend/src/app/core`, `shared` y `features/transactions` con `data-access/`; rutas con carga diferida (`loadComponent`). Sin NgModules nuevos.
-- Textos directos en inglés (sin Transloco ni multi-idioma); no exponer infraestructura (Kafka, brokers, PostgreSQL, rutas internas, logs) en la interfaz.
-- Local: `http://localhost:4200`; `environment.ts` con `apiUrl: 'http://localhost:5268/api'` (llamada directa, CORS habilitado en la API); `environment.prod.ts` con `apiUrl: '/api'`.
-- Fechas: ISO UTC en la API y `DatePipe` con locale `en-US` en pantalla; montos con `currency:'COP'`; no hardcodear offsets ni hacer aritmética de fechas con `toISOString().slice`.
-- Listados: búsqueda con debounce de 300 ms (sin botón "Filtrar"; Enter/lupa fuerza la búsqueda), filtro por estado, orden por cabecera con `mat-sort-header`, paginación de servidor con `DEFAULT_PAGE_SIZE`/opciones; zebra/hover; al filtrar u ordenar vuelve a página 1; estados de carga, vacío y error. Refresco automático mientras haya transacciones pendientes, con limpieza con `takeUntilDestroyed()`.
-- Angular 22 corre zoneless por defecto: tras callbacks asíncronos (HTTP, timers, polling) actualiza la vista con señales o `ChangeDetectorRef.markForCheck()`; no dependas de Zone.js.
-- Pruebas: lógica no trivial lleva `*.spec.ts` junto al archivo; `npm test` y `npm run build` deben pasar. Cobertura con `npm run test:coverage` (`@vitest/coverage-v8` en `angular.json`; excluye solo specs y cableado `main.ts`, `environments/**`, `app.config.ts`, `*.routes.ts`), HTML en `frontend/coverage/transaction-manager-frontend/index.html`; `scripts/frontend-coverage.ps1` y `scripts/frontend-coverage.sh` ejecutan las pruebas, generan el informe e imprimen su ruta.
+## Documentation: TransactionManager-specific
 
-## Documentación — específico de TransactionManager
+- Every delivered or extended feature updates its pair `docs/business/NN-slug.md` + `docs/technical/NN-slug.md` and the indexes `docs/business/README.md` and `docs/technical/README.md`. All documentation is written in English.
+- Root `README.md` is the GitHub showcase: up-to-date Mermaid diagrams, verified startup, contracts and links; no filler text or unimplemented features.
+- The board is `docs/board/README.md` and stories live there. There is no bugs folder.
 
-- Cada funcionalidad entregada o ampliada actualiza su pareja `docs/negocio/NN-slug.md` + `docs/tecnica/NN-slug.md` e índices `docs/negocio/README.md` y `docs/tecnica/README.md`.
-- `README.md` raíz es la vitrina de GitHub: diagramas Mermaid actualizados, arranque verificado, contratos y enlaces; sin texto de relleno ni funcionalidades no implementadas.
-- El tablero es `docs/board/README.md` y las historias viven allí. No hay carpeta de bugs.
+## Local environment
 
-## Entorno local
-
-- `TransactionService.Api`: HTTP **5268**, HTTPS **7159**; Swagger `/swagger` en `Development`. `AntiFraud.Worker`: sin puerto HTTP.
+- `TransactionService.Api`: HTTP **5268**, HTTPS **7159**; Swagger `/swagger` in `Development`. `AntiFraud.Worker`: no HTTP port.
 - Frontend: **http://localhost:4200**.
-- PostgreSQL: **5435** (bases `transaction_service` y `antifraud_service`, usuario/clave `transaction_manager`); Kafka: **9092**; Zookeeper: **2181**.
-- Antes de detener procesos o contenedores, identifica que sean de este proyecto; no toques los PostgreSQL de otros repositorios del ecosistema que ya ocupan 5432–5434.
+- PostgreSQL: **5435** (databases `transaction_service` and `antifraud_service`, user/password `transaction_manager`); Kafka: **9092**; Zookeeper: **2181**.
+- Before stopping processes or containers, identify that they belong to this project; do not touch PostgreSQL instances from other ecosystem repositories already using 5432-5434.

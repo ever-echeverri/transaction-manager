@@ -131,17 +131,17 @@ describe('TransactionsListComponent', () => {
     );
 
     apiMock.list.mockClear();
-    component.onSearchInput({ target: { value: '  Cuenta  ' } } as unknown as Event);
+    component.onSearchInput({ target: { value: '  Account  ' } } as unknown as Event);
     expect(apiMock.list).not.toHaveBeenCalled();
 
     await new Promise((resolve) => setTimeout(resolve, 350));
 
     expect(apiMock.list).toHaveBeenCalledTimes(1);
     expect(apiMock.list).toHaveBeenCalledWith(
-      expect.objectContaining({ page: 1, pageSize: 10, searchTerm: 'Cuenta' })
+      expect.objectContaining({ page: 1, pageSize: 10, searchTerm: 'Account' })
     );
     expect(component.page).toBe(1);
-    expect(component.searchTerm).toBe('Cuenta');
+    expect(component.searchTerm).toBe('Account');
   });
 
   it('does not reload when the debounced search term has not changed', async () => {
@@ -183,7 +183,7 @@ describe('TransactionsListComponent', () => {
     await setup();
     apiMock.list.mockClear();
 
-    component.onSearchInput({ target: { value: 'cuenta-vieja' } } as unknown as Event);
+    component.onSearchInput({ target: { value: 'old-account' } } as unknown as Event);
     component.clearFilters();
 
     expect(apiMock.list).toHaveBeenCalledTimes(1);
@@ -195,7 +195,7 @@ describe('TransactionsListComponent', () => {
 
     expect(apiMock.list).toHaveBeenCalledTimes(1);
     expect(apiMock.list).not.toHaveBeenCalledWith(
-      expect.objectContaining({ searchTerm: 'cuenta-vieja' })
+      expect.objectContaining({ searchTerm: 'old-account' })
     );
     expect(component.searchTerm).toBe('');
   });
@@ -467,7 +467,7 @@ describe('TransactionsListComponent', () => {
     expect(component.rejectionPreview(shortRejected)).toBe('Other reason');
 
     const approved = pendingTransaction({ status: 'Approved' });
-    expect(component.rejectionPreview(approved)).toBe('—');
+    expect(component.rejectionPreview(approved)).toBe('-');
     expect(component.rejectionTooltip(approved)).toBe('');
   });
 

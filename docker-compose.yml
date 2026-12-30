@@ -1,7 +1,7 @@
-# Infraestructura local de TransactionManager.
-# Levantar:  docker compose up -d
-# Detener:   docker compose down
-# Logs:      docker compose logs -f kafka
+# Local infrastructure for TransactionManager.
+# Start:  docker compose up -d
+# Stop:   docker compose down
+# Logs:   docker compose logs -f kafka
 services:
   postgres:
     image: postgres:16-alpine

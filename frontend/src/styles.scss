@@ -41,7 +41,7 @@ textarea {
   font-family: inherit;
 }
 
-/* Estándar de grids Material (copiado de Thoth): encabezado índigo, zebra y hover. */
+/* Material grid standard (copied from Thoth): indigo header, zebra and hover. */
 table.mat-mdc-table,
 table[mat-table],
 .mat-mdc-table,
@@ -124,7 +124,7 @@ table[mat-table],
   text-align: right;
 }
 
-/* Botón secundario (volver, cancelar): contorno índigo suave. */
+/* Secondary button (back, cancel): soft indigo outline. */
 button.tm-btn-secondary.mat-mdc-outlined-button,
 a.tm-btn-secondary.mat-mdc-outlined-button {
   border-color: rgba(57, 73, 171, 0.4) !important;
@@ -143,7 +143,7 @@ a.tm-btn-secondary.mat-mdc-outlined-button {
   }
 }
 
-/* Snackbars de éxito y error. */
+/* Success and error snackbars. */
 .cdk-overlay-container .tm-snack-success.mat-mdc-snack-bar-container,
 .cdk-overlay-container .tm-snack-error.mat-mdc-snack-bar-container {
   --mat-snack-bar-container-color: #1b5e20;
@@ -165,7 +165,7 @@ a.tm-btn-secondary.mat-mdc-outlined-button {
   --mdc-snackbar-container-color: #b3261e;
 }
 
-/* Ajustes táctiles en pantallas pequeñas. */
+/* Touch adjustments on small screens. */
 @media (max-width: 640px) {
   .mat-mdc-table .mat-mdc-header-cell,
   .mat-mdc-table .mat-mdc-cell {

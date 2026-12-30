@@ -24,15 +24,15 @@ describe('EnglishPaginatorIntl', () => {
   });
 
   it('shows the range for a single page with one item', () => {
-    expect(intl.getRangeLabel(0, 10, 1)).toBe('1 – 1 of 1');
+    expect(intl.getRangeLabel(0, 10, 1)).toBe('1 - 1 of 1');
   });
 
   it('shows the page range for intermediate pages', () => {
-    expect(intl.getRangeLabel(0, 10, 25)).toBe('1 – 10 of 25');
-    expect(intl.getRangeLabel(1, 10, 25)).toBe('11 – 20 of 25');
+    expect(intl.getRangeLabel(0, 10, 25)).toBe('1 - 10 of 25');
+    expect(intl.getRangeLabel(1, 10, 25)).toBe('11 - 20 of 25');
   });
 
   it('caps the end of the range at the total length on the last page', () => {
-    expect(intl.getRangeLabel(2, 10, 25)).toBe('21 – 25 of 25');
+    expect(intl.getRangeLabel(2, 10, 25)).toBe('21 - 25 of 25');
   });
 });

@@ -51,7 +51,7 @@ describe('TransactionsApi', () => {
       .list({
         page: 2,
         pageSize: 25,
-        searchTerm: '  cuenta  ',
+        searchTerm: '  account  ',
         status: 'Approved',
         sortBy: 'amount',
         sortOrder: 'asc'
@@ -63,7 +63,7 @@ describe('TransactionsApi', () => {
         request.url === `${environment.apiUrl}/transactions` &&
         request.params.get('page') === '2' &&
         request.params.get('pageSize') === '25' &&
-        request.params.get('searchTerm') === 'cuenta' &&
+        request.params.get('searchTerm') === 'account' &&
         request.params.get('status') === 'Approved' &&
         request.params.get('sortBy') === 'amount' &&
         request.params.get('sortOrder') === 'asc'

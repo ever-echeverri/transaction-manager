@@ -1,4 +1,4 @@
-# TransactionManager — Web UI
+# TransactionManager: Web UI
 
 Angular 22 app (standalone, Angular Material, SCSS) for operating TransactionManager through the local `TransactionService.Api`. It only calls the HTTP API: never Kafka, the database or infrastructure services.
 

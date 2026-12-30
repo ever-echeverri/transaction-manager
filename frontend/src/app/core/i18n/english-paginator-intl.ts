@@ -16,6 +16,6 @@ export class EnglishPaginatorIntl extends MatPaginatorIntl {
     }
     const start = page * pageSize + 1;
     const end = Math.min((page + 1) * pageSize, length);
-    return `${start} – ${end} of ${length}`;
+    return `${start} - ${end} of ${length}`;
   };
 }

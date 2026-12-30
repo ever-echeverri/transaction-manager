@@ -19,7 +19,7 @@ import { TransactionsSummary } from '../../data-access/transaction.model';
             <strong class="summary-card__value">{{ s.totalCount | number }}</strong>
             <span class="summary-card__hint">registered transactions</span>
           } @else {
-            <strong class="summary-card__value">—</strong>
+            <strong class="summary-card__value">-</strong>
             <span class="summary-card__hint">registered transactions</span>
           }
         </div>
@@ -29,7 +29,7 @@ import { TransactionsSummary } from '../../data-access/transaction.model';
         <span class="summary-card__icon"><mat-icon aria-hidden="true">hourglass_top</mat-icon></span>
         <div class="summary-card__body">
           <span class="summary-card__label">Pending</span>
-          <strong class="summary-card__value">{{ summary()?.pendingCount ?? '—' }}</strong>
+          <strong class="summary-card__value">{{ summary()?.pendingCount ?? '-' }}</strong>
           <span class="summary-card__hint">under anti-fraud review</span>
         </div>
       </article>
@@ -38,7 +38,7 @@ import { TransactionsSummary } from '../../data-access/transaction.model';
         <span class="summary-card__icon"><mat-icon aria-hidden="true">check_circle</mat-icon></span>
         <div class="summary-card__body">
           <span class="summary-card__label">Approved</span>
-          <strong class="summary-card__value">{{ summary()?.approvedCount ?? '—' }}</strong>
+          <strong class="summary-card__value">{{ summary()?.approvedCount ?? '-' }}</strong>
           <span class="summary-card__hint">no alerts</span>
         </div>
       </article>
@@ -47,7 +47,7 @@ import { TransactionsSummary } from '../../data-access/transaction.model';
         <span class="summary-card__icon"><mat-icon aria-hidden="true">cancel</mat-icon></span>
         <div class="summary-card__body">
           <span class="summary-card__label">Rejected</span>
-          <strong class="summary-card__value">{{ summary()?.rejectedCount ?? '—' }}</strong>
+          <strong class="summary-card__value">{{ summary()?.rejectedCount ?? '-' }}</strong>
           <span class="summary-card__hint">with recorded reason</span>
         </div>
       </article>
@@ -67,7 +67,7 @@ import { TransactionsSummary } from '../../data-access/transaction.model';
               }
             </span>
           } @else {
-            <strong class="summary-card__value summary-card__value--amount">—</strong>
+            <strong class="summary-card__value summary-card__value--amount">-</strong>
             <span class="summary-card__hint">approved transactions only</span>
           }
         </div>

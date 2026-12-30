@@ -22,7 +22,7 @@ const TECHNICAL_PATTERN =
 function translateBackendMessage(message: string, fieldKey?: string): string {
   const raw = message.trim();
   if (raw) {
-    if (/greater than 0|greater than zero|must be positive|mayor que/i.test(raw)) {
+    if (/greater than 0|greater than zero|must be positive/i.test(raw)) {
       return 'Amount must be greater than zero.';
     }
     if (/amount/i.test(raw) && /(exceed|limit|maximum|max)/i.test(raw)) {
@@ -34,7 +34,7 @@ function translateBackendMessage(message: string, fieldKey?: string): string {
     if (/(valid )?guid|uuid|format/i.test(raw) && /account/i.test(raw)) {
       return 'Account must be a valid identifier.';
     }
-    if (/empty|required|obligator/i.test(raw) || /must not be empty/i.test(raw)) {
+    if (/empty|required/i.test(raw)) {
       const label = fieldKey ? FIELD_LABELS[fieldKey] : undefined;
       return label
         ? `The ${label} field is required.`
