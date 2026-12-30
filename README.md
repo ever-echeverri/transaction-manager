@@ -1,11 +1,23 @@
 # TransactionManager
 
-[![.NET](https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![C#](https://img.shields.io/badge/C%23-15-239120?logo=csharp&logoColor=white)](https://learn.microsoft.com/dotnet/csharp/)
 [![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)](https://angular.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Kafka](https://img.shields.io/badge/Kafka-Event%20Streaming-231F20?logo=apachekafka&logoColor=white)](https://kafka.apache.org/)
 
 Financial transactions processed asynchronously: a Minimal API records them, an independent worker validates them against anti-fraud rules through Kafka, and an Angular app lets users create and follow each transaction.
+
+## Tech stack
+
+| Layer | Versions and tools |
+|---|---|
+| Backend | .NET 11 (`net11.0`, C# 15), ASP.NET Core Minimal APIs, MediatR 12.4.1, FluentValidation 12, EF Core 11, Npgsql |
+| Messaging | Kafka (Confluent.Kafka 2.9), Zookeeper |
+| Data | PostgreSQL 16, one database per service |
+| Frontend | Angular 22 standalone, Angular Material, RxJS 7, TypeScript 6, Vitest 5 |
+| Tests and coverage | xUnit, NSubstitute, FluentAssertions, Coverlet, ReportGenerator, `@vitest/coverage-v8` |
+| Local environment | .NET SDK 11.0.101, Node.js 22 or 24, Docker Compose |
 
 ## What it does
 
@@ -58,7 +70,7 @@ flowchart TB
 
 ## Quick start
 
-Requirements: .NET SDK 11, Node.js 22/24, Docker Desktop. Use one terminal per service.
+Requirements: .NET SDK 11 (projects target `net11.0` with C# 15), Node.js 22/24, Docker Desktop. Use one terminal per service.
 
 ```bash
 # Terminal 0: PostgreSQL (5435, two databases), Kafka (9092), Zookeeper (2181)

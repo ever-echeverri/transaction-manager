@@ -28,7 +28,7 @@ The shared rules live in `C:\Users\ASUS\.config\opencode\AGENTS.md` (always load
 
 ## Backend: TransactionManager-specific
 
-- **.NET 11** (`net11.0`), EF Core 11, Npgsql, PostgreSQL 16, MediatR 12.4.1 (no license), FluentValidation 12, Confluent.Kafka 2.9.
+- **.NET 11** (`net11.0`, C# 15), EF Core 11, Npgsql, PostgreSQL 16, MediatR 12.4.1 (no license), FluentValidation 12, Confluent.Kafka 2.9.
 - **Two independent solutions with separate `src/` and `test/`:** `TransactionService/TransactionService.sln` (`src/TransactionService.Api`, `.Application`, `.Domain`, `.Infrastructure`; `test/TransactionService.Domain.Test`, `.Application.Test`, `.Test.Data`) and `AntiFraudService/AntiFraudService.sln` (`src/AntiFraud.Worker` with `Domain/`, `Application/Features/Validate/`, `MessageBus/Kafka/`, `Persistence/`, `Migrations/`; `test/AntiFraud.Worker.Test`). Neither references projects from the other; there are no shared projects.
 - **Minimal APIs are mandatory** in `TransactionService.Api`: MVC Controllers (`ControllerBase`, `[ApiController]`) are forbidden. Chain: endpoint -> `ISender` -> MediatR handler -> domain/repository -> EF Core.
 - **Vertical slices:** use cases in `Features/.../{Case}/` with Command/Query, Handler, Validator and DTO in separate files; one public type per file. Domain: `Entities/{Aggregate}/` with `ValueObjects`, `Enums`, `Events`, `Exceptions`; contracts in `Repositories`/`Services`; shared code in `SharedKernel` (TransactionService) or the worker's own folders.

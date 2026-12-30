@@ -2,7 +2,7 @@
 
 ## Architecture
 
-Two autonomous .NET 11 services, each with its own solution, its own domain and application logic, its own PostgreSQL database and its own Kafka adapters. Neither solution references projects from the other one and there are no shared projects between services. Each service uses hexagonal architecture, vertical slices and CQRS with MediatR 12.4.1 (without a license or license configuration).
+Two autonomous .NET 11 (C# 15) services, each with its own solution, its own domain and application logic, its own PostgreSQL database and its own Kafka adapters. Neither solution references projects from the other one and there are no shared projects between services. Each service uses hexagonal architecture, vertical slices and CQRS with MediatR 12.4.1 (without a license or license configuration).
 
 ### TransactionService
 
